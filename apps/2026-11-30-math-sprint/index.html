@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>연산 달리기 레이스 · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#eaf4ff" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏃</text></svg>" />
+<style>
+  :root{
+    --ink:#132038; --soft:#5d6b86; --line:#dde7f6;
+    --blue:#3b7bf6; --blue-dark:#2559c4; --mint:#22b889; --red:#ef5b5b; --gold:#f5a524;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+    color:var(--ink); line-height:1.5; word-break:keep-all;
+    background:
+      radial-gradient(760px 400px at 92% -10%, #d9ecff 0%, rgba(217,236,255,0) 62%),
+      radial-gradient(640px 380px at 0% 4%, #e2f7ec 0%, rgba(226,247,236,0) 60%),
+      #f2f7ff;
+    padding-bottom:calc(26px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:560px; margin:0 auto; padding:0 16px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 0 4px;}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; font-size:13.5px; font-weight:700;
+    color:var(--soft); text-decoration:none; box-shadow:0 3px 10px rgba(40,60,120,.06);
+  }
+  .back:active{transform:scale(.97);}
+  .topnote{font-size:11.5px; font-weight:800; color:#9aa8c0;}
+
+  .title{margin:10px 0 2px; text-align:center; font-size:clamp(1.4rem,5.6vw,1.85rem); letter-spacing:-.03em;}
+  .subtitle{margin:0 0 16px; text-align:center; color:var(--soft); font-size:13.5px;}
+
+  .panel{
+    background:#fff; border:1.5px solid var(--line); border-radius:22px;
+    padding:18px; box-shadow:0 14px 34px rgba(40,80,160,.10);
+  }
+  .hidden{display:none !important;}
+
+  /* ---------- 시작 ---------- */
+  .lv-list{display:flex; flex-direction:column; gap:10px; margin:4px 0 16px;}
+  .lv{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    padding:14px; border-radius:16px; border:2px solid var(--line); background:#fbfdff;
+    font:inherit; cursor:pointer; transition:.15s;
+  }
+  .lv:hover{border-color:#c3d7f8;}
+  .lv[aria-pressed="true"]{border-color:var(--blue); background:#eef4ff; box-shadow:0 8px 18px rgba(59,123,246,.16);}
+  .lv-emoji{font-size:24px; line-height:1; flex:0 0 auto;}
+  .lv-body{flex:1 1 auto; min-width:0;}
+  .lv-name{display:block; font-weight:900; font-size:15px;}
+  .lv-desc{display:block; font-size:12px; color:var(--soft);}
+  .lv-best{display:block; font-size:11.5px; font-weight:800; color:var(--gold); margin-top:2px;}
+  .lv-check{flex:0 0 auto; width:20px; height:20px; border-radius:50%; border:2px solid #cfdcef;}
+  .lv[aria-pressed="true"] .lv-check{border-color:var(--blue); background:var(--blue); box-shadow:inset 0 0 0 3px #fff;}
+
+  .btn{
+    display:block; width:100%; padding:16px; border:0; border-radius:16px;
+    background:linear-gradient(180deg,#4a86ff,#2f68e0); color:#fff;
+    font:inherit; font-size:17px; font-weight:900; letter-spacing:-.01em; cursor:pointer;
+    box-shadow:0 10px 22px rgba(47,104,224,.30);
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{background:#fff; border:1.5px solid var(--line); color:var(--soft); box-shadow:none; font-size:15px;}
+  .rules{margin:14px 0 0; padding:12px 14px; background:#f4f8ff; border-radius:14px; font-size:12.5px; color:var(--soft); line-height:1.6;}
+  .rules b{color:var(--ink);}
+
+  /* ---------- HUD ---------- */
+  .hud{display:flex; gap:8px; margin-bottom:12px;}
+  .hud-item{flex:1 1 0; padding:8px 6px; text-align:center; background:#fff; border:1.5px solid var(--line); border-radius:14px;}
+  .hud-label{display:block; font-size:10.5px; font-weight:800; color:var(--soft); letter-spacing:.02em;}
+  .hud-value{display:block; font-size:18px; font-weight:900; letter-spacing:-.02em; font-variant-numeric:tabular-nums;}
+
+  /* ---------- 트랙 ---------- */
+  .track{
+    position:relative; height:104px; border-radius:18px; overflow:hidden;
+    background:
+      linear-gradient(180deg, #ffcf8a 0%, #f9a94f 48%, #f08f33 52%, #e07f28 100%);
+    box-shadow:inset 0 -4px 12px rgba(150,70,0,.20), inset 0 3px 10px rgba(255,255,255,.35);
+    margin-bottom:6px;
+  }
+  .track::before{
+    content:""; position:absolute; left:0; right:0; top:50%; height:0;
+    border-top:3px dashed rgba(255,255,255,.55);
+  }
+  .track::after{
+    content:""; position:absolute; inset:8px; border-radius:12px;
+    border:2px solid rgba(255,255,255,.22); pointer-events:none;
+  }
+  .finish{
+    position:absolute; right:14px; top:8px; bottom:8px; width:14px; border-radius:3px;
+    background-image:
+      linear-gradient(45deg, #26303f 25%, transparent 25%, transparent 75%, #26303f 75%),
+      linear-gradient(45deg, #26303f 25%, #fff 25%, #fff 75%, #26303f 75%);
+    background-size:10px 10px;
+    background-position:0 0, 5px 5px;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  .start-flag{position:absolute; left:8px; top:8px; bottom:8px; width:3px; background:rgba(255,255,255,.75); border-radius:3px;}
+  .runner{
+    position:absolute; top:50%; left:8%; transform:translate(-50%,-50%);
+    font-size:30px; line-height:1;
+    transition:left .38s cubic-bezier(.25,1.1,.4,1);
+    filter:drop-shadow(0 3px 4px rgba(120,50,0,.35));
+    z-index:2;
+  }
+  .runner.hop{animation:hop .42s ease;}
+  @keyframes hop{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-86%) scale(1.16)}100%{transform:translate(-50%,-50%) scale(1)}}
+  .runner.stumble{animation:stumble .4s ease;}
+  @keyframes stumble{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-58%,-50%) rotate(-14deg)}60%{transform:translate(-44%,-50%) rotate(10deg)}}
+  .runner.goal{animation:goal .7s ease infinite;}
+  @keyframes goal{0%,100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.06)}50%{transform:translate(-50%,-58%) rotate(8deg) scale(1.12)}}
+
+  .meter{height:8px; border-radius:999px; background:#e6eefa; overflow:hidden; margin-bottom:16px;}
+  .meter i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#59d3a8,#22b889); transition:width .38s cubic-bezier(.25,1.1,.4,1);}
+
+  /* ---------- 문제 ---------- */
+  .qbox{text-align:center; margin-bottom:14px;}
+  .qtag{display:inline-block; padding:3px 10px; border-radius:999px; background:#eef4ff; color:var(--blue-dark); font-size:11px; font-weight:900; margin-bottom:8px;}
+  .question{
+    margin:0; font-size:clamp(1.9rem,9vw,2.6rem); font-weight:900; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums; line-height:1.25;
+  }
+  .question .eq{color:#a8b6cc; font-weight:800; padding:0 4px;}
+
+  .answer{
+    display:flex; align-items:center; justify-content:center;
+    min-height:62px; margin:0 0 14px; padding:6px 16px;
+    border-radius:16px; border:2.5px dashed #cfdcf0; background:#fbfdff;
+    font-size:32px; font-weight:900; letter-spacing:.04em; font-variant-numeric:tabular-nums;
+    transition:border-color .2s, background .2s, color .2s;
+  }
+  .answer.empty{color:#c3cfe2;}
+  .answer.ok{border-style:solid; border-color:var(--mint); background:#eafaf3; color:#0d7a58;}
+  .answer.no{border-style:solid; border-color:var(--red); background:#fdeeee; color:#b62e2e; animation:shake .34s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  .keys{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .key{
+    padding:15px 0; border-radius:14px; border:1.5px solid var(--line); background:#fff;
+    font:inherit; font-size:21px; font-weight:900; color:var(--ink); cursor:pointer;
+    box-shadow:0 3px 0 #e4ecf8; transition:.08s;
+  }
+  .key:active{transform:translateY(2px); box-shadow:0 1px 0 #e4ecf8;}
+  .key.fn{font-size:15px; color:var(--soft); background:#f7fafe;}
+  .submit{
+    display:block; width:100%; margin-top:8px; padding:16px; border:0; border-radius:14px;
+    background:linear-gradient(180deg,#37c396,#1ea97e); color:#fff; font:inherit; font-size:18px; font-weight:900;
+    cursor:pointer; box-shadow:0 4px 0 #17916b;
+  }
+  .submit:active{transform:translateY(2px); box-shadow:0 2px 0 #17916b;}
+  .submit:disabled{opacity:.45; cursor:default; box-shadow:0 4px 0 #17916b;}
+
+  .feedback{
+    margin-top:12px; padding:11px 14px; border-radius:14px; text-align:center;
+    font-size:14px; font-weight:900; min-height:0;
+  }
+  .feedback.ok{background:#eafaf3; color:#0d7a58;}
+  .feedback.no{background:#fdeeee; color:#b62e2e;}
+
+  /* ---------- 결과 ---------- */
+  .result{text-align:center;}
+  .result .big{font-size:54px; line-height:1; margin-bottom:8px;}
+  .result h2{margin:0 0 6px; font-size:22px; letter-spacing:-.03em;}
+  .result p{margin:0; color:var(--soft); font-size:13.5px;}
+  .time{font-size:40px; font-weight:900; letter-spacing:-.04em; margin:14px 0 2px; font-variant-numeric:tabular-nums;}
+  .time small{font-size:15px; color:var(--soft); font-weight:700; letter-spacing:0;}
+  .bestline{margin-top:8px; font-size:12.5px; font-weight:900; color:var(--gold);}
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0 4px;}
+  .mini{padding:10px 6px; background:#f7fafe; border:1px solid var(--line); border-radius:13px;}
+  .mini b{display:block; font-size:17px; font-weight:900; letter-spacing:-.02em;}
+  .mini span{display:block; font-size:10.5px; color:var(--soft); font-weight:700;}
+
+  .foot{margin:20px 0 0; text-align:center; font-size:11.5px; color:#9aa8c0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+    <span class="topnote">12문제</span>
+  </div>
+
+  <h1 class="title">🏃 연산 달리기 레이스</h1>
+  <p class="subtitle">문제를 맞힐 때마다 달려요. 결승선까지 12문제!</p>
+
+  <div class="panel">
+    <!-- 시작 -->
+    <div id="view-start">
+      <div class="lv-list" id="lv-list" role="group" aria-label="난이도 고르기"></div>
+      <button type="button" class="btn" id="start-btn">출발! 🏁</button>
+      <p class="rules">
+        <b>규칙</b> · 답을 숫자로 입력하고 <b>확인</b>을 눌러요. 맞히면 한 칸 앞으로! 틀리면 그 자리에 멈춰요(2초 벌칙). 결승선을 먼저 통과한 기록이 최고 기록이 돼요.
+      </p>
+    </div>
+
+    <!-- 경기 -->
+    <div id="view-race" class="hidden">
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">진행</span>
+          <span class="hud-value" id="hud-progress">0 / 12</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">시간</span>
+          <span class="hud-value" id="hud-time">0.0초</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">콤보</span>
+          <span class="hud-value" id="hud-combo">0</span>
+        </div>
+      </div>
+
+      <div class="track">
+        <span class="start-flag"></span>
+        <span class="finish"></span>
+        <span class="runner" id="runner">🏃</span>
+      </div>
+      <div class="meter"><i id="meter"></i></div>
+
+      <div class="qbox">
+        <span class="qtag" id="q-tag">곱셈</span>
+        <p class="question" id="q-text"></p>
+      </div>
+
+      <div class="answer empty" id="answer">?</div>
+
+      <div class="keys" id="keys">
+        <button type="button" class="key" data-k="1">1</button>
+        <button type="button" class="key" data-k="2">2</button>
+        <button type="button" class="key" data-k="3">3</button>
+        <button type="button" class="key" data-k="4">4</button>
+        <button type="button" class="key" data-k="5">5</button>
+        <button type="button" class="key" data-k="6">6</button>
+        <button type="button" class="key" data-k="7">7</button>
+        <button type="button" class="key" data-k="8">8</button>
+        <button type="button" class="key" data-k="9">9</button>
+        <button type="button" class="key fn" data-k="clear">전체 지우기</button>
+        <button type="button" class="key" data-k="0">0</button>
+        <button type="button" class="key fn" data-k="back">← 지우기</button>
+      </div>
+      <button type="button" class="submit" id="submit-btn" disabled>확인</button>
+      <div class="feedback hidden" id="feedback"></div>
+    </div>
+
+    <!-- 결과 -->
+    <div id="view-result" class="hidden"></div>
+  </div>
+
+  <p class="foot">초등학교 4학년 연산 · 곱셈·나눗셈·암산</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     난이도와 문제 만들기
+     ========================================================= */
+  var LEVELS = [
+    { id: 'easy', name: '1단계 · 기초', emoji: '🌱', desc: '한 자리 곱셈·나눗셈, 두 자리 덧셈·뺄셈' },
+    { id: 'mid',  name: '2단계 · 도전', emoji: '⚡', desc: '두 자리 × 한 자리, 세 자리 나눗셈' },
+    { id: 'hard', name: '3단계 · 스피드', emoji: '🔥', desc: '두 자리 × 두 자리, 혼합 계산' }
+  ];
+  var TOTAL = 12;
+  var BEST_KEY = 'mathSprint:best:v1:';
+
+  function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+  function makeQuestion(level) {
+    var k;
+    if (level === 'easy') {
+      k = rnd(1, 4);
+      if (k === 1) { var a = rnd(2, 9), b = rnd(2, 9); return { t: a + ' × ' + b, v: a * b, tag: '곱셈' }; }
+      if (k === 2) { var d = rnd(2, 9), q = rnd(2, 9); return { t: (d * q) + ' ÷ ' + d, v: q, tag: '나눗셈' }; }
+      if (k === 3) { var x = rnd(21, 89), y = rnd(11, 78); return { t: x + ' + ' + y, v: x + y, tag: '덧셈' }; }
+      var s = rnd(35, 98), t = rnd(12, 34); return { t: s + ' − ' + t, v: s - t, tag: '뺄셈' };
+    }
+    if (level === 'mid') {
+      k = rnd(1, 4);
+      if (k === 1) { var a1 = rnd(11, 29), b1 = rnd(2, 9); return { t: a1 + ' × ' + b1, v: a1 * b1, tag: '곱셈' }; }
+      if (k === 2) { var b2 = rnd(5, 9), q2 = rnd(21, 49); return { t: (b2 * q2) + ' ÷ ' + b2, v: q2, tag: '나눗셈' }; }
+      if (k === 3) { var x1 = rnd(35, 89), y1 = rnd(25, 79); return { t: x1 + ' + ' + y1, v: x1 + y1, tag: '덧셈' }; }
+      var s1 = rnd(50, 99), t1 = rnd(11, 39); return { t: s1 + ' − ' + t1, v: s1 - t1, tag: '뺄셈' };
+    }
+    k = rnd(1, 4);
+    if (k === 1) { var a3 = rnd(12, 25), b3 = rnd(11, 19); return { t: a3 + ' × ' + b3, v: a3 * b3, tag: '곱셈' }; }
+    if (k === 2) { var b4 = rnd(21, 49), q4 = rnd(5, 9); return { t: (b4 * q4) + ' ÷ ' + b4, v: q4, tag: '나눗셈' }; }
+    if (k === 3) { var a4 = rnd(102, 489), b5 = rnd(3, 9); return { t: a4 + ' × ' + b5, v: a4 * b5, tag: '곱셈' }; }
+    var a5 = rnd(3, 9), b6 = rnd(3, 9), c5 = rnd(11, 49);
+    return { t: a5 + ' × ' + b6 + ' + ' + c5, v: a5 * b6 + c5, tag: '혼합' };
+  }
+
+  function buildRace(level) {
+    var list = [], seen = {}, guard = 0;
+    while (list.length < TOTAL && guard < 400) {
+      guard++;
+      var q = makeQuestion(level);
+      if (seen[q.t]) continue;
+      seen[q.t] = true;
+      list.push(q);
+    }
+    while (list.length < TOTAL) list.push(makeQuestion(level));
+    return list;
+  }
+
+  /* =========================================================
+     공통
+     ========================================================= */
+  function $(id) { return document.getElementById(id); }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function fmt(ms) {
+    var s = ms / 1000;
+    return s.toFixed(1) + '초';
+  }
+
+  var state = {
+    level: 'easy',
+    questions: [],
+    index: 0,
+    input: '',
+    combo: 0,
+    maxCombo: 0,
+    wrong: 0,
+    solved: 0,
+    locked: false,
+    startAt: 0,
+    penalty: 0,
+    timerId: null,
+    running: false
+  };
+
+  /* =========================================================
+     시작 화면
+     ========================================================= */
+  function bestOf(level) {
+    var v = load(BEST_KEY + level);
+    var n = v === null ? NaN : parseFloat(v);
+    return isNaN(n) ? null : n;
+  }
+
+  function buildLevelList() {
+    var html = LEVELS.map(function (lv) {
+      var b = bestOf(lv.id);
+      return '<button type="button" class="lv" data-level="' + lv.id + '" aria-pressed="' + (lv.id === state.level) + '">' +
+        '<span class="lv-emoji">' + lv.emoji + '</span>' +
+        '<span class="lv-body">' +
+          '<span class="lv-name">' + lv.name + '</span>' +
+          '<span class="lv-desc">' + lv.desc + '</span>' +
+          '<span class="lv-best">' + (b === null ? '최고 기록 없음' : '최고 기록 ' + b.toFixed(1) + '초') + '</span>' +
+        '</span>' +
+        '<span class="lv-check"></span>' +
+      '</button>';
+    }).join('');
+    $('lv-list').innerHTML = html;
+  }
+
+  $('lv-list').addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.lv') : null;
+    if (!btn) return;
+    state.level = btn.getAttribute('data-level');
+    Array.prototype.forEach.call($('lv-list').querySelectorAll('.lv'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-level') === state.level));
+    });
+  });
+
+  $('start-btn').addEventListener('click', function () { startRace(); });
+
+  /* =========================================================
+     경기 진행
+     ========================================================= */
+  var runnerEl = $('runner');
+  var meterEl = $('meter');
+  var answerEl = $('answer');
+  var qTextEl = $('q-text');
+  var qTagEl = $('q-tag');
+  var feedbackEl = $('feedback');
+  var submitEl = $('submit-btn');
+
+  function startRace() {
+    state.questions = buildRace(state.level);
+    state.index = 0;
+    state.input = '';
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.wrong = 0;
+    state.solved = 0;
+    state.locked = false;
+    state.penalty = 0;
+    state.startAt = performance.now();
+    state.running = true;
+
+    $('view-start').classList.add('hidden');
+    $('view-result').classList.add('hidden');
+    $('view-race').classList.remove('hidden');
+    feedbackEl.classList.add('hidden');
+
+    runnerEl.classList.remove('goal');
+    runnerEl.style.left = '8%';
+    meterEl.style.width = '0%';
+
+    updateHud();
+    renderQuestion();
+
+    if (state.timerId) clearInterval(state.timerId);
+    state.timerId = setInterval(function () {
+      if (!state.running) return;
+      var el = (performance.now() - state.startAt) / 1000 + state.penalty;
+      $('hud-time').textContent = el.toFixed(1) + '초';
+    }, 100);
+  }
+
+  function updateHud() {
+    $('hud-progress').textContent = state.solved + ' / ' + TOTAL;
+    $('hud-combo').textContent = String(state.combo);
+  }
+
+  function renderQuestion() {
+    var q = state.questions[state.index];
+    qTagEl.textContent = q.tag;
+    qTextEl.innerHTML = q.t.replace(/[×÷+−]/g, function (m) {
+      return '<span class="eq">' + m + '</span>';
+    }) + '<span class="eq">=</span>?';
+    state.input = '';
+    renderAnswer();
+  }
+
+  function renderAnswer() {
+    if (state.input === '') {
+      answerEl.textContent = '?';
+      answerEl.classList.add('empty');
+    } else {
+      answerEl.textContent = state.input;
+      answerEl.classList.remove('empty');
+    }
+    answerEl.classList.remove('ok', 'no');
+    submitEl.disabled = state.input === '';
+  }
+
+  function typeKey(k) {
+    if (state.locked || !state.running) return;
+    if (k === 'clear') {
+      state.input = '';
+    } else if (k === 'back') {
+      state.input = state.input.slice(0, -1);
+    } else if (/^[0-9]$/.test(k)) {
+      if (state.input.length >= 5) return;
+      if (state.input === '0') state.input = k;
+      else state.input += k;
+    }
+    renderAnswer();
+  }
+
+  $('keys').addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.key') : null;
+    if (!btn) return;
+    typeKey(btn.getAttribute('data-k'));
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    if ($('view-race').classList.contains('hidden')) return;
+    if (/^[0-9]$/.test(ev.key)) { typeKey(ev.key); ev.preventDefault(); }
+    else if (ev.key === 'Backspace') { typeKey('back'); ev.preventDefault(); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); submitAnswer(); }
+  });
+
+  submitEl.addEventListener('click', function () { submitAnswer(); });
+
+  function submitAnswer() {
+    if (state.locked || !state.running || state.input === '') return;
+    var q = state.questions[state.index];
+    var val = parseInt(state.input, 10);
+    state.locked = true;
+    submitEl.disabled = true;
+
+    if (val === q.v) {
+      state.combo++;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      state.solved++;
+      answerEl.classList.add('ok');
+      runnerEl.classList.remove('stumble');
+      runnerEl.classList.add('hop');
+      setTimeout(function () { runnerEl.classList.remove('hop'); }, 430);
+
+      var pct = Math.round(state.solved / TOTAL * 100);
+      runnerEl.style.left = (8 + state.solved / TOTAL * 80) + '%';
+      meterEl.style.width = pct + '%';
+
+      feedbackEl.className = 'feedback ok';
+      feedbackEl.textContent = '정답! 🎉' + (state.combo >= 3 ? '  ' + state.combo + '콤보!' : '');
+      feedbackEl.classList.remove('hidden');
+
+      updateHud();
+
+      setTimeout(function () {
+        if (state.solved >= TOTAL) { finishRace(); return; }
+        state.index++;
+        state.locked = false;
+        feedbackEl.classList.add('hidden');
+        renderQuestion();
+      }, 520);
+    } else {
+      state.combo = 0;
+      state.wrong++;
+      state.penalty += 2;
+      answerEl.classList.add('no');
+      runnerEl.classList.remove('hop');
+      runnerEl.classList.add('stumble');
+      setTimeout(function () { runnerEl.classList.remove('stumble'); }, 420);
+
+      feedbackEl.className = 'feedback no';
+      feedbackEl.textContent = '아쉬워요! 정답은 ' + q.v + '  (2초 벌칙)';
+      feedbackEl.classList.remove('hidden');
+      updateHud();
+
+      setTimeout(function () {
+        state.index++;
+        if (state.index >= TOTAL) state.index = 0;
+        state.locked = false;
+        feedbackEl.classList.add('hidden');
+        renderQuestion();
+      }, 1150);
+    }
+  }
+
+  /* =========================================================
+     결과
+     ========================================================= */
+  function finishRace() {
+    state.running = false;
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+
+    var elapsed = (performance.now() - state.startAt) / 1000 + state.penalty;
+    elapsed = Math.round(elapsed * 10) / 10;
+
+    runnerEl.classList.add('goal');
+    runnerEl.style.left = '88%';
+    meterEl.style.width = '100%';
+
+    var prev = bestOf(state.level);
+    var isNew = prev === null || elapsed < prev;
+    if (isNew) store(BEST_KEY + state.level, String(elapsed));
+
+    var lv = LEVELS.filter(function (l) { return l.id === state.level; })[0];
+    var avg = (elapsed / TOTAL).toFixed(1);
+    var mark = isNew ? '🏆' : state.wrong === 0 ? '🥇' : state.wrong <= 2 ? '🎉' : '💪';
+    var msg = state.wrong === 0 ? '한 번도 틀리지 않고 완주했어요!'
+      : state.wrong <= 2 ? '아주 빨라요! 거의 완벽했어요.'
+      : state.wrong <= 5 ? '잘 달렸어요. 한 번 더 달려 볼까요?'
+      : '끝까지 달렸어요! 기초 단계부터 다시 연습해 봐요.';
+
+    var html =
+      '<div class="result">' +
+        '<div class="big">' + mark + '</div>' +
+        '<h2>결승선 통과!</h2>' +
+        '<p>' + lv.name + ' · ' + msg + '</p>' +
+        '<div class="time">' + elapsed.toFixed(1) + '<small>초</small></div>' +
+        '<div class="bestline">' + (isNew ? '🎯 새 최고 기록!' : '최고 기록 ' + prev.toFixed(1) + '초') + '</div>' +
+        '<div class="stat-row">' +
+          '<div class="mini"><b>' + state.maxCombo + '</b><span>최대 콤보</span></div>' +
+          '<div class="mini"><b>' + state.wrong + '</b><span>틀린 횟수</span></div>' +
+          '<div class="mini"><b>' + avg + '</b><span>문제당 초</span></div>' +
+        '</div>' +
+        '<button type="button" class="btn" id="again-btn" style="margin-top:18px;">한 번 더 달리기</button>' +
+        '<button type="button" class="btn ghost" id="level-btn" style="margin-top:10px;">난이도 바꾸기</button>' +
+      '</div>';
+
+    $('view-race').classList.add('hidden');
+    $('view-result').classList.remove('hidden');
+    $('view-result').innerHTML = html;
+
+    $('again-btn').addEventListener('click', function () { startRace(); });
+    $('level-btn').addEventListener('click', function () {
+      buildLevelList();
+      $('view-result').classList.add('hidden');
+      $('view-start').classList.remove('hidden');
+    });
+  }
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  buildLevelList();
+})();
+</script>
+</body>
+</html>

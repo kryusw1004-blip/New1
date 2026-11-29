@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>속담·사자성어 퀴즈 · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#fdf8ef" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>" />
+<style>
+  :root{
+    --ink:#22283d; --soft:#6b7391; --line:#e8dfcd;
+    --paper:#fffdf7; --red:#c8452f; --red-dark:#a63621;
+    --navy:#2c4a7c; --gold:#d99b2b; --green:#2f9e73;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+    color:var(--ink); line-height:1.55; word-break:keep-all;
+    background:
+      radial-gradient(760px 400px at 100% -8%, #fdeee0 0%, rgba(253,238,224,0) 62%),
+      radial-gradient(700px 380px at 0% 2%, #eef3ff 0%, rgba(238,243,255,0) 60%),
+      #fdf8ef;
+    padding-bottom:calc(26px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:620px; margin:0 auto; padding:0 16px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 0 4px;}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; font-size:13.5px; font-weight:700;
+    color:var(--soft); text-decoration:none; box-shadow:0 3px 10px rgba(120,90,40,.07);
+  }
+  .back:active{transform:scale(.97);}
+  .topnote{font-size:11.5px; font-weight:800; color:#b0a48c;}
+
+  .title{margin:10px 0 2px; text-align:center; font-size:clamp(1.4rem,5.6vw,1.85rem); letter-spacing:-.03em;}
+  .subtitle{margin:0 0 16px; text-align:center; color:var(--soft); font-size:13.5px;}
+
+  .tabs{display:flex; gap:6px; padding:5px; background:#fff; border:1.5px solid var(--line); border-radius:16px; margin-bottom:16px; box-shadow:0 6px 18px rgba(120,90,40,.06);}
+  .tab{
+    flex:1 1 0; padding:11px 4px; border:0; border-radius:12px; background:transparent;
+    font:inherit; font-size:13.5px; font-weight:800; color:var(--soft); cursor:pointer; transition:.15s;
+  }
+  .tab[aria-selected="true"]{background:linear-gradient(180deg,#d95c42,#c8452f); color:#fff; box-shadow:0 8px 18px rgba(200,69,47,.30);}
+  .hidden{display:none !important;}
+
+  .panel{
+    background:var(--paper); border:1.5px solid var(--line); border-radius:22px;
+    padding:18px; box-shadow:0 14px 34px rgba(120,90,40,.09);
+  }
+
+  /* ---------- 필터 ---------- */
+  .filters{display:flex; gap:7px; margin-bottom:14px;}
+  .filt{
+    flex:1 1 0; padding:9px 6px; border-radius:12px; border:1.5px solid var(--line);
+    background:#fff; color:var(--soft); font:inherit; font-size:12.5px; font-weight:800; cursor:pointer; transition:.15s;
+  }
+  .filt[aria-pressed="true"]{border-color:var(--navy); background:rgba(44,74,124,.10); color:var(--navy);}
+
+  /* ---------- 카드 ---------- */
+  .deck-meta{display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:800; color:var(--soft); margin-bottom:10px;}
+  .progress{flex:1 1 auto; height:6px; border-radius:999px; background:#f0e9da; margin:0 12px; overflow:hidden;}
+  .progress i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#e0a94a,#c8452f); transition:width .3s;}
+
+  .flip{perspective:1400px; cursor:pointer;}
+  .flip-inner{
+    display:grid; transform-style:preserve-3d;
+    transition:transform .55s cubic-bezier(.4,.1,.2,1);
+  }
+  .flip.flipped .flip-inner{transform:rotateY(180deg);}
+  .face{
+    grid-area:1/1; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    border-radius:18px; padding:20px 18px; display:flex; flex-direction:column;
+    border:1.5px solid #eadfc8;
+    box-shadow:0 8px 20px rgba(120,90,40,.10), inset 0 0 0 6px #fffdf7;
+    background:
+      repeating-linear-gradient(0deg, rgba(200,69,47,.035) 0 1px, transparent 1px 26px),
+      linear-gradient(160deg,#fffdf7,#fdf6e6);
+  }
+  .face.front{align-items:center; justify-content:center; text-align:center; min-height:200px;}
+  .face.back{transform:rotateY(180deg); min-height:200px; justify-content:center;}
+  .tagline{
+    display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:900;
+    letter-spacing:.04em; margin-bottom:12px;
+  }
+  .tagline.sokdam{background:rgba(44,74,124,.12); color:var(--navy);}
+  .tagline.saja{background:rgba(200,69,47,.12); color:var(--red-dark);}
+  .word{margin:0; font-size:clamp(1.35rem,6vw,1.85rem); font-weight:900; letter-spacing:-.03em; line-height:1.35;}
+  .hanja{margin:8px 0 0; font-size:15px; font-weight:700; color:var(--soft); letter-spacing:.14em;}
+  .hint{margin-top:16px; font-size:11.5px; font-weight:800; color:#b8ab93;}
+  .back-label{font-size:11px; font-weight:900; color:var(--gold); letter-spacing:.06em; margin:0 0 6px;}
+  .mean{margin:0 0 12px; font-size:15px; font-weight:800; line-height:1.55; letter-spacing:-.01em;}
+  .ex{margin:0; padding:11px 13px; border-radius:12px; background:rgba(44,74,124,.06); border-left:3px solid var(--navy); font-size:12.5px; color:#4b536e; line-height:1.6;}
+  .ex b{color:var(--navy);}
+
+  .card-nav{display:flex; align-items:center; gap:8px; margin-top:14px;}
+  .nav-btn{
+    flex:1 1 0; padding:13px; border-radius:14px; border:1.5px solid var(--line); background:#fff;
+    font:inherit; font-size:14px; font-weight:800; color:var(--soft); cursor:pointer; transition:.15s;
+  }
+  .nav-btn:active{transform:translateY(1px);}
+  .nav-btn.main{background:linear-gradient(180deg,#3a5c94,#2c4a7c); border-color:transparent; color:#fff; box-shadow:0 8px 18px rgba(44,74,124,.26);}
+
+  /* ---------- 목록 ---------- */
+  .rows{display:flex; flex-direction:column; gap:8px; max-height:62vh; overflow-y:auto; padding-right:2px;}
+  .row{
+    display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-radius:13px;
+    border:1.5px solid #efe6d3; background:#fffefb;
+  }
+  .row .w{font-size:14px; font-weight:900; letter-spacing:-.02em; flex:0 0 auto; min-width:84px;}
+  .row .m{font-size:12.5px; color:#5a6280; line-height:1.5;}
+  .row .num{font-size:10.5px; font-weight:900; color:#c9bda6; flex:0 0 auto; padding-top:2px;}
+
+  /* ---------- 퀴즈 ---------- */
+  .q-top{display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:800; color:var(--soft); margin-bottom:8px;}
+  .combo{color:var(--red); font-weight:900;}
+  .combo.hot{animation:pops .35s ease;}
+  @keyframes pops{0%{transform:scale(1)}45%{transform:scale(1.28)}100%{transform:scale(1)}}
+  .bar{height:7px; border-radius:999px; background:#f0e9da; overflow:hidden; margin-bottom:18px;}
+  .bar > i{display:block; height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,#e0a94a,#c8452f); transition:width .35s ease;}
+  .q-text{margin:0 0 16px; font-size:clamp(1.02rem,4.3vw,1.22rem); line-height:1.5; letter-spacing:-.02em;}
+  .q-text em{font-style:normal; color:var(--red-dark); font-weight:900;}
+  .opts{display:flex; flex-direction:column; gap:9px;}
+  .opt{
+    display:flex; align-items:flex-start; gap:11px; width:100%; text-align:left;
+    padding:13px 15px; border-radius:14px; border:1.5px solid #eae1cf; background:#fffefb;
+    color:var(--ink); font:inherit; font-size:14px; font-weight:700; line-height:1.45; cursor:pointer; transition:.16s;
+  }
+  .opt:hover:not(:disabled){border-color:#c9d3e6; background:#f7f9ff;}
+  .opt .k{
+    flex:0 0 auto; width:23px; height:23px; border-radius:7px; display:grid; place-items:center;
+    background:#f2ece0; font-size:11.5px; font-weight:900; color:#a2957c;
+  }
+  .opt.right{border-color:rgba(47,158,115,.8); background:rgba(47,158,115,.10);}
+  .opt.right .k{background:var(--green); color:#fff;}
+  .opt.wrong{border-color:rgba(200,69,47,.75); background:rgba(200,69,47,.09);}
+  .opt.wrong .k{background:var(--red); color:#fff;}
+  .opt:disabled{cursor:default;}
+  .opt.dim{opacity:.42;}
+  .why{
+    margin:16px 0 0; padding:13px 14px; border-radius:13px; font-size:12.8px; line-height:1.62;
+    background:#f6f2e7; border:1px dashed #ded1b6; color:#4b536e;
+  }
+  .why b{display:block; color:var(--ink); margin-bottom:3px; font-size:13px;}
+
+  .btn{
+    display:block; width:100%; margin-top:14px; padding:15px; border:0; border-radius:14px;
+    background:linear-gradient(180deg,#d95c42,#c8452f); color:#fff; font:inherit; font-size:16px; font-weight:800;
+    cursor:pointer; box-shadow:0 10px 22px rgba(200,69,47,.28);
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{background:#fff; border:1.5px solid var(--line); color:var(--soft); box-shadow:none;}
+
+  .result{text-align:center;}
+  .result .big{font-size:52px; line-height:1; margin-bottom:8px;}
+  .result h2{margin:0 0 6px; font-size:21px; letter-spacing:-.03em;}
+  .result p{margin:0; color:var(--soft); font-size:13.5px;}
+  .score{font-size:36px; font-weight:900; letter-spacing:-.04em; margin:12px 0 0; color:var(--red-dark);}
+  .score small{font-size:15px; color:var(--soft); font-weight:700;}
+  .bestline{margin-top:8px; font-size:12.5px; color:var(--gold); font-weight:900;}
+  .review{margin:16px 0 0; padding:0; list-style:none; text-align:left;}
+  .review li{
+    padding:11px 13px; border-radius:12px; background:#fdf3f0; border:1px solid #f0d7cf;
+    margin-bottom:7px; font-size:12.5px; line-height:1.55; color:#4b536e;
+  }
+  .review li b{display:block; color:var(--red-dark); font-size:13px; margin-bottom:3px;}
+
+  .foot{margin:20px 0 0; text-align:center; font-size:11.5px; color:#b0a48c;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+    <span class="topnote">30개</span>
+  </div>
+
+  <h1 class="title">📖 속담·사자성어 퀴즈</h1>
+  <p class="subtitle">카드로 익히고 10문제 퀴즈로 확인해요. 콤보를 이어 보세요!</p>
+
+  <div class="tabs" role="tablist" aria-label="모드">
+    <button type="button" class="tab" role="tab" id="tab-card" aria-selected="true" aria-controls="view-card">🃏 학습 카드</button>
+    <button type="button" class="tab" role="tab" id="tab-quiz" aria-selected="false" aria-controls="view-quiz">📝 퀴즈</button>
+    <button type="button" class="tab" role="tab" id="tab-list" aria-selected="false" aria-controls="view-list">📚 한눈에</button>
+  </div>
+
+  <!-- 카드 -->
+  <section class="panel" id="view-card" role="tabpanel" aria-labelledby="tab-card">
+    <div class="filters" role="group" aria-label="종류 고르기">
+      <button type="button" class="filt" data-filter="all" aria-pressed="true">전체 30</button>
+      <button type="button" class="filt" data-filter="속담" aria-pressed="false">속담 15</button>
+      <button type="button" class="filt" data-filter="사자성어" aria-pressed="false">사자성어 15</button>
+    </div>
+
+    <div class="deck-meta">
+      <span id="deck-count">1 / 30</span>
+      <span class="progress"><i id="deck-bar"></i></span>
+      <span id="deck-kind">속담</span>
+    </div>
+
+    <div class="flip" id="flip" role="button" tabindex="0" aria-label="카드를 눌러 뜻 보기">
+      <div class="flip-inner">
+        <div class="face front">
+          <span class="tagline sokdam" id="tagline">속담</span>
+          <h2 class="word" id="card-word">가는 말이 고와야 오는 말이 곱다</h2>
+          <p class="hanja hidden" id="card-hanja"></p>
+          <p class="hint">👆 눌러서 뜻 보기</p>
+        </div>
+        <div class="face back">
+          <p class="back-label">뜻과 예문</p>
+          <p class="mean" id="card-mean"></p>
+          <p class="ex" id="card-ex"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-nav">
+      <button type="button" class="nav-btn" id="prev-card" aria-label="이전 카드">← 이전</button>
+      <button type="button" class="nav-btn main" id="next-card" aria-label="다음 카드">다음 →</button>
+    </div>
+    <button type="button" class="nav-btn" id="shuffle-card" style="width:100%; margin-top:8px;">🔀 카드 섞기</button>
+  </section>
+
+  <!-- 퀴즈 -->
+  <section class="panel hidden" id="view-quiz" role="tabpanel" aria-labelledby="tab-quiz">
+    <div id="quiz-start">
+      <h2 style="margin:0 0 6px; font-size:19px; letter-spacing:-.02em;">10문제 퀴즈</h2>
+      <p style="margin:0 0 14px; color:var(--soft); font-size:13.5px;">
+        뜻을 묻는 문제와 낱말을 묻는 문제가 섞여 나와요. 연속으로 맞히면 콤보 보너스 점수가 붙어요.
+      </p>
+      <p class="bestline" id="best-line" style="text-align:left; margin:0 0 2px;">최고 점수: 아직 없음</p>
+      <button type="button" class="btn" id="quiz-start-btn">퀴즈 시작하기</button>
+    </div>
+
+    <div id="quiz-play" class="hidden">
+      <div class="q-top">
+        <span id="q-count">1 / 10</span>
+        <span class="combo" id="q-combo">콤보 0</span>
+      </div>
+      <div class="bar"><i id="q-bar"></i></div>
+      <p class="q-text" id="q-text"></p>
+      <div class="opts" id="q-opts"></div>
+      <div class="why hidden" id="q-why"></div>
+      <button type="button" class="btn hidden" id="q-next">다음 문제 →</button>
+    </div>
+
+    <div id="quiz-result" class="hidden"></div>
+  </section>
+
+  <!-- 목록 -->
+  <section class="panel hidden" id="view-list" role="tabpanel" aria-labelledby="tab-list">
+    <p style="margin:0 0 12px; color:var(--soft); font-size:12.5px;">30개를 한 번에 훑어볼 수 있어요. 카드에서 자세히 보세요.</p>
+    <div class="rows" id="list-rows"></div>
+  </section>
+
+  <p class="foot">속담·사자성어 30개 · 초등학교 4학년 수준</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     데이터 30개 (속담 15 · 사자성어 15)
+     ========================================================= */
+  var ITEMS = [
+    { w: '가는 말이 고와야 오는 말이 곱다', type: '속담',
+      m: '내가 남에게 좋은 말을 해야 남도 나에게 좋은 말을 한다는 뜻이에요.',
+      ex: '친구에게 심한 말을 하면 나도 그런 말을 듣게 돼. 가는 말이 고와야 오는 말이 곱다잖아.' },
+    { w: '티끌 모아 태산', type: '속담',
+      m: '아주 작은 것도 모으고 모으면 크게 된다는 뜻이에요.',
+      ex: '용돈을 조금씩 아끼고 모은 지 1년, 드디어 자전거를 샀어. 티끌 모아 태산이야!' },
+    { w: '백지장도 맞들면 낫다', type: '속담',
+      m: '아무리 쉬운 일도 여럿이 힘을 합치면 더 쉽고 잘된다는 뜻이에요.',
+      ex: '무거운 책상도 둘이 나눠 들면 금방 옮겨. 백지장도 맞들면 낫다고 했어.' },
+    { w: '소 잃고 외양간 고친다', type: '속담',
+      m: '일이 이미 잘못된 뒤에야 뒤늦게 손을 쓴다는 뜻이에요.',
+      ex: '시험 전날 밤에야 책을 펴다니, 소 잃고 외양간 고치는 격이야.' },
+    { w: '원숭이도 나무에서 떨어진다', type: '속담',
+      m: '아무리 그 일을 잘하는 사람도 실수할 때가 있다는 뜻이에요.',
+      ex: '달리기 1등이던 친구가 오늘은 넘어졌어. 원숭이도 나무에서 떨어진다더니.' },
+    { w: '낮말은 새가 듣고 밤말은 쥐가 듣는다', type: '속담',
+      m: '남에 대한 말이나 나쁜 말은 언제 어디서든 들킬 수 있으니 조심하라는 뜻이에요.',
+      ex: '뒷담화를 했는데 결국 다 알려졌어. 낮말은 새가 듣고 밤말은 쥐가 듣는다더라.' },
+    { w: '우물 안 개구리', type: '속담',
+      m: '넓은 세상을 모르고 좁은 곳에서만 아는 사람을 가리켜요.',
+      ex: '우리 동네가 전부인 줄 알았더니, 정말 우물 안 개구리였구나.' },
+    { w: '세 살 버릇 여든까지 간다', type: '속담',
+      m: '어릴 때 몸에 밴 버릇은 늙어서도 고치기 어렵다는 뜻이에요.',
+      ex: '손 씻는 습관은 지금부터 들여야 해. 세 살 버릇 여든까지 간다고 하잖아.' },
+    { w: '열 번 찍어 안 넘어가는 나무 없다', type: '속담',
+      m: '꾸준히 노력하면 반드시 이루어진다는 뜻이에요.',
+      ex: '매일 연습했더니 드디어 리코더로 노래를 다 불었어. 열 번 찍어 안 넘어가는 나무 없다더니!' },
+    { w: '등잔 밑이 어둡다', type: '속담',
+      m: '가까이 있어서 오히려 미처 알지 못한다는 뜻이에요.',
+      ex: '안경을 찾아 온 집을 뒤졌는데 머리에 쓰고 있었어. 등잔 밑이 어둡다더니.' },
+    { w: '누워서 떡 먹기', type: '속담',
+      m: '아주 쉽게 할 수 있는 일을 가리켜요.',
+      ex: '이 문제는 내가 아는 것이라 누워서 떡 먹기처럼 쉬웠어.' },
+    { w: '하늘의 별 따기', type: '속담',
+      m: '이루기가 아주 어렵거나 불가능에 가까운 일을 가리켜요.',
+      ex: '전국 대회에서 우승하는 건 지금 실력으로는 하늘의 별 따기처럼 어려워.' },
+    { w: '발 없는 말이 천 리 간다', type: '속담',
+      m: '소문은 다리가 없어도 아주 빠르게 퍼진다는 뜻이에요.',
+      ex: '쉿, 아직 아무한테도 말하지 마. 발 없는 말이 천 리 간다고 했어.' },
+    { w: '고생 끝에 낙이 온다', type: '속담',
+      m: '어려움을 견디고 노력하면 좋은 일이 찾아온다는 뜻이에요.',
+      ex: '한 달 내내 연습해서 드디어 무대에서 발표를 마쳤어. 고생 끝에 낙이 온다더니.' },
+    { w: '모르는 게 약이다', type: '속담',
+      m: '모르고 지내는 편이 오히려 마음이 편하고 탈이 없다는 뜻이에요.',
+      ex: '무서운 영화라는 것만 알았어도 잠을 못 잤을 텐데, 모르는 게 약이야.' },
+
+    { w: '일석이조', hanja: '一石二鳥', type: '사자성어',
+      m: '돌 하나로 새 두 마리를 잡는다는 뜻으로, 한 번에 두 가지 이득을 봄을 말해요.',
+      ex: '재활용도 하고 용돈도 버는 거니까 일석이조야.' },
+    { w: '새옹지마', hanja: '塞翁之馬', type: '사자성어',
+      m: '변방 노인의 말처럼 좋은 일이 화가 되고, 화가 다시 좋은 일이 되기도 한다는 뜻이에요.',
+      ex: '전학 가서 처음엔 힘들었지만 좋은 친구를 만났으니 새옹지마라고 할 수 있지.' },
+    { w: '청출어람', hanja: '靑出於藍', type: '사자성어',
+      m: '쪽에서 나온 푸른 물감이 쪽보다 더 푸르다는 뜻으로, 제자가 스승보다 뛰어남을 말해요.',
+      ex: '우리 반 단어왕이 선생님보다 어려운 단어를 더 많이 알아. 청출어람이네.' },
+    { w: '고진감래', hanja: '苦盡甘來', type: '사자성어',
+      m: '괴로움이 다하면 즐거움이 온다는 뜻이에요.',
+      ex: '힘든 준비를 다 마치고 드디어 여행을 떠나니 고진감래구나.' },
+    { w: '다다익선', hanja: '多多益善', type: '사자성어',
+      m: '많으면 많을수록 더 좋다는 뜻이에요.',
+      ex: '칭찬은 받을수록 기분이 좋아. 다다익선이지.' },
+    { w: '금상첨화', hanja: '錦上添花', type: '사자성어',
+      m: '비단 위에 꽃을 더한다는 뜻으로, 좋은 일에 더 좋은 일이 겹침을 말해요.',
+      ex: '소풍 날 날씨까지 맑으니 정말 금상첨화야.' },
+    { w: '설상가상', hanja: '雪上加霜', type: '사자성어',
+      m: '눈 위에 서리가 내린다는 뜻으로, 어려운 일에 또 어려운 일이 겹침을 말해요.',
+      ex: '시험도 망친 데다 우산까지 잃어버렸어. 설상가상이구나.' },
+    { w: '이심전심', hanja: '以心傳心', type: '사자성어',
+      m: '말하지 않아도 마음에서 마음으로 전해져 서로 통한다는 뜻이에요.',
+      ex: '눈만 봐도 친구가 무슨 생각인지 알아. 이심전심이야.' },
+    { w: '자업자득', hanja: '自業自得', type: '사자성어',
+      m: '자기가 저지른 일의 결과를 자기가 받는다는 뜻이에요.',
+      ex: '숙제를 안 하고 놀았으니 혼난 건 자업자득이지.' },
+    { w: '온고지신', hanja: '溫故知新', type: '사자성어',
+      m: '옛것을 익혀 그것을 바탕으로 새것을 안다는 뜻이에요.',
+      ex: '작년 문제를 다시 풀어 보니 이번 문제가 더 쉽게 풀려. 온고지신이야.' },
+    { w: '백발백중', hanja: '百發百中', type: '사자성어',
+      m: '백 번 쏘아 백 번 맞힌다는 뜻으로, 하는 일마다 다 들어맞음을 말해요.',
+      ex: '동생의 눈치가 백발백중이야. 무슨 생각인지 다 알아.' },
+    { w: '유비무환', hanja: '有備無患', type: '사자성어',
+      m: '미리 준비해 두면 걱정할 일이 없다는 뜻이에요.',
+      ex: '우산을 미리 챙겨 와서 비를 안 맞았어. 유비무환이야.' },
+    { w: '어부지리', hanja: '漁父之利', type: '사자성어',
+      m: '두 사람이 다투는 사이에 엉뚱한 제삼자가 이득을 봄을 말해요.',
+      ex: '친구 둘이 마지막 조각을 놓고 싸우는 사이에 내가 먹었어. 완전 어부지리지.' },
+    { w: '형설지공', hanja: '螢雪之功', type: '사자성어',
+      m: '반딧불과 눈빛으로 공부한 노력이라는 뜻으로, 어려운 조건에서도 애써 이룬 공을 말해요.',
+      ex: '어두운 방에서도 매일 책을 읽은 형설지공 덕분에 상을 받았어.' },
+    { w: '괄목상대', hanja: '刮目相對', type: '사자성어',
+      m: '눈을 비비고 다시 본다는 뜻으로, 남이 크게 발전한 모습에 놀라며 봄을 말해요.',
+      ex: '한 달 만에 달리기가 이렇게 빨라지다니, 괄목상대할 만하네.' }
+  ];
+
+  var QUIZ_LEN = 10;
+  var BEST_KEY = 'proverbQuiz:best:v1';
+
+  /* =========================================================
+     공통
+     ========================================================= */
+  function $(id) { return document.getElementById(id); }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* =========================================================
+     탭
+     ========================================================= */
+  var views = {
+    card: $('view-card'), quiz: $('view-quiz'), list: $('view-list')
+  };
+  var tabs = {
+    card: $('tab-card'), quiz: $('tab-quiz'), list: $('tab-list')
+  };
+  function showTab(name) {
+    Object.keys(views).forEach(function (k) {
+      views[k].classList.toggle('hidden', k !== name);
+      tabs[k].setAttribute('aria-selected', String(k === name));
+    });
+    if (name === 'quiz' && !state.started) refreshBestLine();
+    if (name === 'list') buildList();
+  }
+  Object.keys(tabs).forEach(function (k) {
+    tabs[k].addEventListener('click', function () { showTab(k); });
+  });
+
+  /* =========================================================
+     학습 카드
+     ========================================================= */
+  var deck = ITEMS.slice();
+  var idx = 0;
+  var filter = 'all';
+  var flipEl = $('flip');
+
+  function applyFilter(f) {
+    filter = f;
+    deck = f === 'all' ? ITEMS.slice() : ITEMS.filter(function (i) { return i.type === f; });
+    idx = 0;
+    flipEl.classList.remove('flipped');
+    renderCard();
+  }
+
+  function renderCard() {
+    var it = deck[idx];
+    if (!it) return;
+    $('deck-count').textContent = (idx + 1) + ' / ' + deck.length;
+    $('deck-bar').style.width = ((idx + 1) / deck.length * 100) + '%';
+    $('deck-kind').textContent = it.type;
+
+    var tag = $('tagline');
+    tag.textContent = it.type;
+    tag.className = 'tagline ' + (it.type === '속담' ? 'sokdam' : 'saja');
+
+    $('card-word').textContent = it.w;
+    var hanjaEl = $('card-hanja');
+    if (it.hanja) {
+      hanjaEl.textContent = it.hanja;
+      hanjaEl.classList.remove('hidden');
+    } else {
+      hanjaEl.classList.add('hidden');
+    }
+    $('card-mean').textContent = it.m;
+    $('card-ex').innerHTML = '<b>예문</b> ' + esc(it.ex);
+  }
+
+  function stepCard(d) {
+    if (!deck.length) return;
+    idx = (idx + d + deck.length) % deck.length;
+    flipEl.classList.remove('flipped');
+    renderCard();
+  }
+
+  flipEl.addEventListener('click', function () { flipEl.classList.toggle('flipped'); });
+  flipEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      flipEl.classList.toggle('flipped');
+    }
+  });
+  $('prev-card').addEventListener('click', function () { stepCard(-1); });
+  $('next-card').addEventListener('click', function () { stepCard(1); });
+  $('shuffle-card').addEventListener('click', function () {
+    deck = shuffle(deck);
+    idx = 0;
+    flipEl.classList.remove('flipped');
+    renderCard();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.filt'), function (btn) {
+    btn.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.filt'), function (b) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      applyFilter(btn.getAttribute('data-filter'));
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (views.card.classList.contains('hidden')) return;
+    if (e.key === 'ArrowLeft') stepCard(-1);
+    else if (e.key === 'ArrowRight') stepCard(1);
+  });
+
+  /* =========================================================
+     목록
+     ========================================================= */
+  var listBuilt = false;
+  function buildList() {
+    if (listBuilt) return;
+    listBuilt = true;
+    $('list-rows').innerHTML = ITEMS.map(function (it, i) {
+      var w = it.hanja ? it.w + ' <span style="font-weight:700; color:#a2957c; font-size:12px;">' + it.hanja + '</span>' : it.w;
+      return '<div class="row"><span class="num">' + (i + 1) + '</span>' +
+        '<span class="w" style="min-width:78px;">' + w + '</span>' +
+        '<span class="m">' + esc(it.m) + '</span></div>';
+    }).join('');
+  }
+
+  /* =========================================================
+     퀴즈
+     ========================================================= */
+  var state = { started: false, deck: [], index: 0, combo: 0, maxCombo: 0, score: 0, correct: 0, wrong: [] };
+
+  var elStart = $('quiz-start');
+  var elPlay = $('quiz-play');
+  var elResult = $('quiz-result');
+  var elCount = $('q-count');
+  var elCombo = $('q-combo');
+  var elBar = $('q-bar');
+  var elText = $('q-text');
+  var elOpts = $('q-opts');
+  var elWhy = $('q-why');
+  var elNext = $('q-next');
+
+  function bestScore() {
+    var v = parseInt(load(BEST_KEY), 10);
+    return isNaN(v) ? -1 : v;
+  }
+  function refreshBestLine() {
+    var b = bestScore();
+    $('best-line').textContent = b < 0 ? '최고 점수: 아직 없음' : '최고 점수: ' + b + '점';
+  }
+
+  function buildQuestion(item, pool) {
+    /* pool: 이번 퀴즈에 쓰는 10개 -> 오답 보기를 여기서 뽑아 난이도를 맞춘다 */
+    var askMeaning = Math.random() < 0.55;
+    var others = shuffle(pool.filter(function (x) { return x.w !== item.w; })).slice(0, 3);
+
+    if (askMeaning) {
+      return {
+        item: item,
+        text: '<em>' + esc(item.w) + '</em>의 뜻으로 알맞은 것은?',
+        answer: item.m,
+        options: shuffle([item.m].concat(others.map(function (o) { return o.m; })))
+      };
+    }
+    return {
+      item: item,
+      text: '다음 뜻을 가진 ' + (item.type === '속담' ? '속담' : '사자성어') + '은?<br><span style="font-size:14.5px; color:#4b536e;">“' + esc(item.m) + '”</span>',
+      answer: item.w + (item.hanja ? ' (' + item.hanja + ')' : ''),
+      options: shuffle([item.w + (item.hanja ? ' (' + item.hanja + ')' : '')].concat(
+        others.map(function (o) { return o.w + (o.hanja ? ' (' + o.hanja + ')' : ''); })
+      ))
+    };
+  }
+
+  function startQuiz() {
+    var pool = shuffle(ITEMS).slice(0, QUIZ_LEN);
+    var qs = pool.map(function (it) { return buildQuestion(it, pool); });
+    state = { started: true, deck: qs, index: 0, combo: 0, maxCombo: 0, score: 0, correct: 0, wrong: [] };
+    elStart.classList.add('hidden');
+    elResult.classList.add('hidden');
+    elPlay.classList.remove('hidden');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    var q = state.deck[state.index];
+    elCount.textContent = (state.index + 1) + ' / ' + state.deck.length;
+    elCombo.textContent = '콤보 ' + state.combo;
+    elCombo.classList.remove('hot');
+    elBar.style.width = (state.index / state.deck.length * 100) + '%';
+    elText.innerHTML = q.text;
+    elWhy.classList.add('hidden');
+    elNext.classList.add('hidden');
+
+    elOpts.innerHTML = '';
+    var keys = ['A', 'B', 'C', 'D'];
+    q.options.forEach(function (text, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt';
+      btn.innerHTML = '<span class="k">' + keys[i] + '</span><span>' + esc(text) + '</span>';
+      btn.addEventListener('click', function () { answer(btn, text, q); });
+      elOpts.appendChild(btn);
+    });
+  }
+
+  function answer(btn, text, q) {
+    var buttons = Array.prototype.slice.call(elOpts.querySelectorAll('.opt'));
+    buttons.forEach(function (b) { b.disabled = true; });
+
+    var isRight = text === q.answer;
+    buttons.forEach(function (b) {
+      var label = b.querySelector('span:last-child').textContent;
+      if (label === q.answer) b.classList.add('right');
+      else if (b === btn) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+
+    if (isRight) {
+      state.combo++;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      state.correct++;
+      var bonus = Math.min((state.combo - 1) * 5, 20);
+      state.score += 10 + bonus;
+      elCombo.textContent = '콤보 ' + state.combo + (bonus ? ' +' + bonus : '');
+      elCombo.classList.add('hot');
+    } else {
+      state.combo = 0;
+      elCombo.textContent = '콤보 0';
+      state.wrong.push(q.item);
+    }
+
+    var it = q.item;
+    elWhy.innerHTML =
+      '<b>' + (isRight ? '⭕ 정답이에요!' : '❌ 아쉬워요. 정답은 "' + esc(q.answer) + '"') + '</b>' +
+      esc(it.m) +
+      '<br><span style="color:#8a8168;">예문 · ' + esc(it.ex) + '</span>';
+    elWhy.classList.remove('hidden');
+
+    var last = state.index === state.deck.length - 1;
+    elNext.textContent = last ? '결과 보기 →' : '다음 문제 →';
+    elNext.classList.remove('hidden');
+    elBar.style.width = ((state.index + 1) / state.deck.length * 100) + '%';
+  }
+
+  elNext.addEventListener('click', function () {
+    if (state.index === state.deck.length - 1) { showResult(); return; }
+    state.index++;
+    renderQuestion();
+  });
+
+  function showResult() {
+    elPlay.classList.add('hidden');
+    elResult.classList.remove('hidden');
+
+    var total = state.deck.length;
+    var prevBest = bestScore();
+    var isNew = state.score > prevBest;
+    if (isNew) store(BEST_KEY, String(state.score));
+
+    var mark = state.correct === total ? '🏆' : state.correct >= total * 0.8 ? '🎉' : state.correct >= total * 0.6 ? '💪' : '🌱';
+    var msg = state.correct === total ? '완벽해요! 속담 박사네요.'
+      : state.correct >= total * 0.8 ? '아주 잘했어요! 거의 다 맞혔어요.'
+      : state.correct >= total * 0.6 ? '좋아요. 틀린 것만 복습하면 더 좋아져요.'
+      : '괜찮아요. 학습 카드에서 다시 읽고 도전해요.';
+
+    var reviewHtml = state.wrong.length
+      ? '<p style="margin:18px 0 8px; font-size:13px; font-weight:900; color:#a63621;">틀린 것 ' + state.wrong.length + '개 복습</p>' +
+        '<ul class="review">' + state.wrong.map(function (w) {
+          return '<li><b>' + esc(w.w) + (w.hanja ? ' (' + w.hanja + ')' : '') + '</b>' + esc(w.m) + '</li>';
+        }).join('') + '</ul>'
+      : '';
+
+    elResult.innerHTML =
+      '<div class="result">' +
+        '<div class="big">' + mark + '</div>' +
+        '<h2>퀴즈 완료!</h2>' +
+        '<p>' + msg + '</p>' +
+        '<div class="score">' + state.score + '<small> 점</small></div>' +
+        '<p style="margin-top:6px;">정답 ' + state.correct + ' / ' + total + ' · 최대 콤보 ' + state.maxCombo + '</p>' +
+        '<div class="bestline">' + (isNew ? '🎯 새 최고 점수!' : '최고 점수: ' + Math.max(prevBest, state.score) + '점') + '</div>' +
+        reviewHtml +
+        '<button type="button" class="btn" id="again-btn">다시 도전하기</button>' +
+        '<button type="button" class="btn ghost" id="to-card-btn">학습 카드 보기</button>' +
+      '</div>';
+
+    $('again-btn').addEventListener('click', function () { startQuiz(); });
+    $('to-card-btn').addEventListener('click', function () { showTab('card'); });
+  }
+
+  $('quiz-start-btn').addEventListener('click', function () { startQuiz(); });
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  renderCard();
+  refreshBestLine();
+})();
+</script>
+</body>
+</html>

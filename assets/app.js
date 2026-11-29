@@ -9,6 +9,7 @@
     '수학': { accent: '#4f7df9', tint: '#eaf1ff', ink: '#2b56c9' },
     '창작': { accent: '#ff9f43', tint: '#fff3e4', ink: '#d1730b' },
     '영어': { accent: '#ff6fa5', tint: '#ffeaf3', ink: '#d93f7e' },
+    '국어': { accent: '#c8452f', tint: '#fdeee9', ink: '#a03323' },
     '과학': { accent: '#2ecc9b', tint: '#e4fbf3', ink: '#0f9d72' },
     '게임': { accent: '#9b7bf0', tint: '#f0ebff', ink: '#7350d8' },
     '도구': { accent: '#39435c', tint: '#eef1f7', ink: '#2c3550' }
