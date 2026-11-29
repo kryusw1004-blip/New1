@@ -161,6 +161,7 @@
 
     return '' +
       '<a class="card" href="' + escapeHtml(app.path) + '" style="' + accentVars + '"' +
+        ' title="' + escapeHtml(app.title) + '"' +
         ' aria-label="' + escapeHtml(app.title) + ' 앱 열기">' +
         '<div class="card-top">' +
           '<span class="card-icon" aria-hidden="true">' + escapeHtml(app.icon || '🧩') + '</span>' +
