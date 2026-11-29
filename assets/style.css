@@ -394,9 +394,12 @@ body {
 .apps.list .card {
   display: grid;
   grid-template-columns: auto 152px minmax(0, 1fr) auto;
-  grid-template-areas: "icon title desc foot";
+  grid-template-areas:
+    "icon title desc foot"
+    "icon .     tags foot";
   align-items: center;
   column-gap: 14px;
+  row-gap: 5px;
   padding: 14px 16px 14px 20px;
   border-radius: 18px;
 }
@@ -414,7 +417,23 @@ body {
 .apps.list .card-title-wrap { grid-area: title; min-width: 0; }
 .apps.list .card-title { margin-bottom: 3px; font-size: 1rem; }
 .apps.list .card-cat { font-size: 11px; }
-.apps.list .card-tags { display: none; }
+.apps.list .card-tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow: hidden;
+  max-height: 1.6em;
+}
+.apps.list .card-tags li {
+  padding: 2px 7px;
+  font-size: 11px;
+  background: #f4f7ff;
+}
 .apps.list .card-desc {
   grid-area: desc;
   margin: 0;
@@ -441,7 +460,10 @@ body {
   .stat-num { font-size: 1.3rem; }
   .apps.list .card {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "icon title foot" "desc desc desc";
+    grid-template-areas:
+      "icon title foot"
+      "desc desc desc"
+      "tags tags tags";
     row-gap: 8px;
     padding: 14px 14px 14px 18px;
   }
