@@ -363,12 +363,13 @@ body {
   height: 100%;
   border-radius: 18px 0 0 18px;
 }
-.apps.list .card-top { flex: 0 1 auto; align-items: center; min-width: 0; max-width: 52%; }
+.apps.list .card-top { flex: 0 0 auto; align-items: center; min-width: 0; max-width: 46%; }
+.apps.list .card-title-wrap { flex: 0 1 auto; }
 .apps.list .card-icon { width: 46px; height: 46px; font-size: 23px; border-radius: 13px; }
 .apps.list .card-title { margin-bottom: 2px; font-size: 1rem; }
 .apps.list .card-desc {
   flex: 1 1 auto;
-  margin: 0 14px;
+  margin: 0 16px;
   -webkit-line-clamp: 2;
   font-size: 13px;
 }
