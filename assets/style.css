@@ -351,10 +351,12 @@ body {
 .apps.list { display: flex; flex-direction: column; gap: 10px; }
 
 .apps.list .card {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto;
+  grid-template-areas: "icon title desc foot";
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  column-gap: 14px;
+  padding: 14px 16px 14px 20px;
   border-radius: 18px;
 }
 .apps.list .card::after {
@@ -363,24 +365,31 @@ body {
   height: 100%;
   border-radius: 18px 0 0 18px;
 }
-.apps.list .card-top { flex: 0 0 auto; align-items: center; min-width: 0; max-width: 46%; }
-.apps.list .card-title-wrap { flex: 0 1 auto; }
-.apps.list .card-icon { width: 46px; height: 46px; font-size: 23px; border-radius: 13px; }
-.apps.list .card-title { margin-bottom: 2px; font-size: 1rem; }
-.apps.list .card-desc {
-  flex: 1 1 auto;
-  margin: 0 16px;
-  -webkit-line-clamp: 2;
-  font-size: 13px;
+.apps.list .card-top { display: contents; }
+.apps.list .card-icon {
+  grid-area: icon;
+  width: 46px; height: 46px; font-size: 23px; border-radius: 13px;
 }
+.apps.list .card-title-wrap { grid-area: title; min-width: 0; max-width: 190px; }
+.apps.list .card-title { margin-bottom: 3px; font-size: 1rem; }
+.apps.list .card-cat { font-size: 11px; }
 .apps.list .card-tags { display: none; }
+.apps.list .card-desc {
+  grid-area: desc;
+  margin: 0;
+  -webkit-line-clamp: 1;
+  font-size: 13px;
+  color: #6b748f;
+}
 .apps.list .card-foot {
-  flex: 0 0 auto;
+  grid-area: foot;
+  justify-self: end;
   margin: 0;
   padding: 0;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
+  white-space: nowrap;
 }
 
 @media (max-width: 560px) {
@@ -390,8 +399,15 @@ body {
   .hero { padding: 26px 16px 20px; }
   .stat { padding: 10px; }
   .stat-num { font-size: 1.3rem; }
+  .apps.list .card {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon title foot" "desc desc desc";
+    row-gap: 8px;
+    padding: 14px 14px 14px 18px;
+  }
   .apps.list .card-desc { -webkit-line-clamp: 2; }
   .apps.list .card-foot .card-open { font-size: 12px; }
+  .apps.list .card-title-wrap { max-width: none; }
 }
 
 @media (min-width: 561px) and (max-width: 860px) {
