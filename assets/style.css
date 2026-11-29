@@ -352,7 +352,7 @@ body {
 
 .apps.list .card {
   display: grid;
-  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto;
+  grid-template-columns: auto 152px minmax(0, 1fr) auto;
   grid-template-areas: "icon title desc foot";
   align-items: center;
   column-gap: 14px;
@@ -370,7 +370,7 @@ body {
   grid-area: icon;
   width: 46px; height: 46px; font-size: 23px; border-radius: 13px;
 }
-.apps.list .card-title-wrap { grid-area: title; min-width: 0; max-width: 190px; }
+.apps.list .card-title-wrap { grid-area: title; min-width: 0; }
 .apps.list .card-title { margin-bottom: 3px; font-size: 1rem; }
 .apps.list .card-cat { font-size: 11px; }
 .apps.list .card-tags { display: none; }
