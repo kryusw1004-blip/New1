@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>선우의 웹앱 포트폴리오</title>
+<meta name="description" content="매일 3개씩 쌓이는 나만의 웹앱 포트폴리오" />
+<meta name="theme-color" content="#4f7df9" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="hero-badge">매일 3개씩 쌓이는 포트폴리오</p>
+    <h1><span class="rocket" aria-hidden="true">🚀</span> 선우의 웹앱 포트폴리오</h1>
+    <p class="hero-sub">내가 만든 웹앱을 한 곳에 모았어요. 카드를 누르면 바로 실행돼요!</p>
+    <div class="stats" id="stats" aria-live="polite">
+      <div class="stat"><span class="stat-num" id="stat-total">–</span><span class="stat-label">전체 앱</span></div>
+      <div class="stat"><span class="stat-num" id="stat-today">–</span><span class="stat-label">오늘 추가</span></div>
+      <div class="stat"><span class="stat-num" id="stat-days">–</span><span class="stat-label">기록한 날</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="toolbar" aria-label="앱 찾기 도구">
+    <div class="search-row">
+      <label class="search">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="search" id="search" placeholder="앱 이름이나 태그로 찾기" autocomplete="off" aria-label="앱 검색" />
+      </label>
+      <div class="view-toggle" role="group" aria-label="보기 방식">
+        <button type="button" class="view-btn" id="view-grid" data-view="grid" aria-pressed="true" title="그리드로 보기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span>그리드</span>
+        </button>
+        <button type="button" class="view-btn" id="view-list" data-view="list" aria-pressed="false" title="리스트로 보기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="5" rx="1.5"/><rect x="11" y="5.5" width="10" height="2" rx="1"/><rect x="3" y="15" width="5" height="5" rx="1.5"/><rect x="11" y="16.5" width="10" height="2" rx="1"/></svg>
+          <span>리스트</span>
+        </button>
+      </div>
+    </div>
+    <div class="chip-row" id="category-chips" role="group" aria-label="카테고리 필터"></div>
+    <div class="filter-row">
+      <label class="select-wrap">
+        <span class="select-label" aria-hidden="true">📅</span>
+        <select id="date-filter" aria-label="날짜로 필터">
+          <option value="all">모든 날짜</option>
+        </select>
+      </label>
+      <p class="result-count" id="result-count" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="apps" class="apps grid" aria-label="웹앱 목록"></section>
+
+  <p class="empty" id="empty" hidden>조건에 맞는 앱이 없어요. 검색어나 필터를 바꿔 보세요.</p>
+  <p class="empty" id="load-error" hidden></p>
+
+  <footer class="footer">
+    <p><strong>새 앱을 추가하려면?</strong> <code>apps/날짜-이름/index.html</code>을 만들고 <code>data/apps.json</code>에 한 줄 추가하면 자동으로 여기에 나타나요.</p>
+    <p class="footer-small">Made with ❤️ · GitHub Pages</p>
+  </footer>
+</main>
+
+<script src="assets/app.js"></script>
+</body>
+</html>

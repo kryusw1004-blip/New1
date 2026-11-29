@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>픽셀 아트 스튜디오 · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#ff6fa5" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>" />
+<style>
+  :root{
+    --ink:#1b2340; --soft:#5d6683; --line:#e4e9f7;
+    --blue:#4f7df9; --blue-dark:#3159cf; --pink:#ff6fa5; --gold:#ffb020;
+    --size: min(92vw, 440px);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+    color:var(--ink); line-height:1.5; word-break:keep-all;
+    background:
+      radial-gradient(800px 380px at 0% -6%, #ffe8ef 0%, rgba(255,232,239,0) 60%),
+      radial-gradient(760px 380px at 100% 2%, #e2ecff 0%, rgba(226,236,255,0) 60%),
+      #f7f9ff;
+    padding-bottom:calc(20px + env(safe-area-inset-bottom));
+  }
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 6px;}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; font-size:13.5px; font-weight:700;
+    color:var(--soft); text-decoration:none; box-shadow:0 3px 10px rgba(40,60,120,.06);
+  }
+  main{max-width:560px; margin:0 auto; padding:0 16px 10px;}
+  .title{margin:8px 0 2px; text-align:center; font-size:clamp(1.4rem,5.6vw,1.75rem); letter-spacing:-.03em;}
+  .subtitle{margin:0 0 14px; text-align:center; color:var(--soft); font-size:13.5px;}
+
+  .panel{background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:0 10px 26px rgba(40,60,120,.08); padding:12px;}
+
+  .tools{display:flex; gap:6px; margin-bottom:10px;}
+  .tool{
+    flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px;
+    border-radius:12px; border:2px solid var(--line); background:#fbfcff; color:var(--soft);
+    font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; transition:.14s;
+  }
+  .tool span.ico{font-size:17px; line-height:1.1;}
+  .tool[aria-pressed="true"]{border-color:var(--blue); background:#eef3ff; color:var(--blue-dark); box-shadow:0 4px 12px rgba(79,125,249,.16);}
+  .tool:active{transform:scale(.97);}
+
+  .board-wrap{position:relative; width:var(--size); max-width:100%; margin:0 auto;}
+  .board{
+    display:grid; grid-template-columns:repeat(16,1fr); grid-template-rows:repeat(16,1fr);
+    width:100%; aspect-ratio:1/1; border-radius:14px; overflow:hidden;
+    background:#fff; border:2px solid #dfe6f5; box-shadow:inset 0 0 0 1px #fff;
+    touch-action:none; cursor:crosshair; user-select:none;
+  }
+  .cell{position:relative; background:#fff; box-shadow:inset 0 0 0 .5px rgba(210,220,240,.55);}
+  .board.no-grid .cell{box-shadow:none;}
+  .cell.dark-grid{box-shadow:inset 0 0 0 .5px rgba(210,220,240,.85);}
+  .board.no-grid .cell.dark-grid{box-shadow:none;}
+
+  .palette{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;}
+  .swatch{
+    width:28px; height:28px; border-radius:8px; border:2px solid #e2e8f6; cursor:pointer; padding:0;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .swatch:active{transform:scale(.94);}
+  .swatch[aria-pressed="true"]{border-color:#1b2340; box-shadow:0 0 0 2px #fff, 0 0 0 4px #1b2340; transform:scale(1.06);}
+  .swatch.custom{
+    display:grid; place-items:center; font-size:13px; font-weight:900; color:#5d6683;
+    background:conic-gradient(#ff6fa5,#ffd166,#6ee7b7,#7cc7ff,#c4a1ff,#ff6fa5);
+    position:relative; overflow:hidden;
+  }
+  .swatch.custom input{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer; border:0; padding:0;}
+
+  .actions{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:12px;}
+  .act{
+    padding:11px 6px; border-radius:12px; border:1.5px solid var(--line); background:#fff;
+    font:inherit; font-size:12.5px; font-weight:800; color:var(--ink); cursor:pointer; transition:.14s;
+    display:flex; align-items:center; justify-content:center; gap:4px;
+  }
+  .act:active{transform:scale(.97);}
+  .act.primary{grid-column:span 3; background:linear-gradient(180deg,#ff8db6,#f2699a); border-color:transparent; color:#fff; font-size:15px; padding:14px; box-shadow:0 10px 20px rgba(242,105,154,.3);}
+  .act:disabled{opacity:.42;}
+  .hint{margin:12px 0 0; text-align:center; font-size:12px; color:#9aa3bb;}
+  .toast{
+    position:fixed; left:50%; bottom:28px; transform:translate(-50%,16px);
+    padding:11px 18px; border-radius:999px; background:#1b2340; color:#fff; font-size:13.5px; font-weight:700;
+    opacity:0; pointer-events:none; transition:.22s; z-index:60; box-shadow:0 10px 24px rgba(20,30,60,.3);
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0);}
+  .foot{text-align:center; margin:16px 0 0; font-size:11.5px; color:#9aa3bb;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+  <span style="font-size:12px; font-weight:700; color:#9aa3bb;">16 × 16</span>
+</div>
+
+<main>
+  <h1 class="title">🎨 픽셀 아트 스튜디오</h1>
+  <p class="subtitle">색을 골라 칸을 칠해 보세요. 손가락으로 쓱쓱 그려도 돼요!</p>
+
+  <div class="panel">
+    <div class="tools" role="group" aria-label="도구">
+      <button type="button" class="tool" id="tool-pen" data-tool="pen" aria-pressed="true"><span class="ico">✏️</span>연필</button>
+      <button type="button" class="tool" id="tool-eraser" data-tool="eraser" aria-pressed="false"><span class="ico">🧽</span>지우개</button>
+      <button type="button" class="tool" id="tool-fill" data-tool="fill" aria-pressed="false"><span class="ico">🪣</span>채우기</button>
+      <button type="button" class="tool" id="tool-picker" data-tool="picker" aria-pressed="false"><span class="ico">💧</span>색따기</button>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="img" aria-label="16 곱하기 16 픽셀 그림판"></div>
+    </div>
+
+    <div class="palette" id="palette" role="group" aria-label="색상 팔레트"></div>
+
+    <div class="actions">
+      <button type="button" class="act" id="undo-btn" disabled>↩️ 실행 취소</button>
+      <button type="button" class="act" id="redo-btn" disabled>↪️ 다시 실행</button>
+      <button type="button" class="act" id="grid-btn">🔲 격자 끄기</button>
+      <button type="button" class="act" id="clear-btn">🗑️ 전체 지우기</button>
+      <button type="button" class="act" id="example-btn">✨ 예시 그림</button>
+      <button type="button" class="act" id="save-btn">💾 PNG 저장</button>
+      <button type="button" class="act primary" id="download-btn">📥 크게 저장 (PNG)</button>
+    </div>
+
+    <p class="hint">그림은 이 브라우저에 자동으로 저장돼요. 앱을 닫았다 열어도 이어서 그릴 수 있어요.</p>
+  </div>
+
+  <p class="foot">선우의 웹앱 포트폴리오 · 픽셀 아트 스튜디오</p>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var SIZE = 16;
+  var STORE_KEY = 'pixelArt:grid:v1';
+  var PALETTE = [
+    '#000000', '#3b3b4f', '#6b7280', '#c9cede', '#ffffff',
+    '#ff4d4d', '#ff8a3d', '#ffd43b', '#a3e635', '#22c55e',
+    '#14b8a6', '#38bdf8', '#4f7df9', '#7c5cff', '#d946ef', '#ff6fa5',
+    '#7c3f00', '#c98b5a', '#ffe3c2', '#9be7ff', '#b6f2d8', '#e9d5ff'
+  ];
+  var EMPTY = null;
+
+  var el = {
+    board: document.getElementById('board'),
+    palette: document.getElementById('palette'),
+    undo: document.getElementById('undo-btn'),
+    redo: document.getElementById('redo-btn'),
+    grid: document.getElementById('grid-btn'),
+    clear: document.getElementById('clear-btn'),
+    example: document.getElementById('example-btn'),
+    save: document.getElementById('save-btn'),
+    download: document.getElementById('download-btn'),
+    toast: document.getElementById('toast'),
+    tools: document.querySelectorAll('.tool')
+  };
+
+  var state = {
+    pixels: new Array(SIZE * SIZE).fill(EMPTY),
+    color: '#ff4d4d',
+    tool: 'pen',
+    drawing: false,
+    strokePushed: false,
+    lastIndex: -1,
+    undoStack: [],
+    redoStack: [],
+    showGrid: true
+  };
+
+  var cells = [];
+
+  /* ---------- 초기화 ---------- */
+  function buildBoard() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < SIZE * SIZE; i += 1) {
+      var cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = String(i);
+      frag.appendChild(cell);
+      cells.push(cell);
+    }
+    el.board.appendChild(frag);
+  }
+
+  function buildPalette() {
+    PALETTE.forEach(function (color) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch';
+      btn.style.background = color;
+      btn.dataset.color = color;
+      btn.setAttribute('aria-label', '색 ' + color);
+      btn.setAttribute('aria-pressed', color === state.color ? 'true' : 'false');
+      el.palette.appendChild(btn);
+    });
+
+    var custom = document.createElement('label');
+    custom.className = 'swatch custom';
+    custom.setAttribute('title', '내 색 고르기');
+    custom.innerHTML = '<span>＋</span><input type="color" id="custom-color" value="#ff4d4d" aria-label="내 색 고르기" />';
+    el.palette.appendChild(custom);
+  }
+
+  function paintCell(index, color) {
+    if (index < 0 || index >= state.pixels.length) return false;
+    if (state.pixels[index] === color) return false;
+    state.pixels[index] = color;
+    cells[index].style.background = color ? color : '#ffffff';
+    return true;
+  }
+
+  function renderAll() {
+    for (var i = 0; i < state.pixels.length; i += 1) {
+      cells[i].style.background = state.pixels[i] ? state.pixels[i] : '#ffffff';
+    }
+  }
+
+  /* ---------- 저장/불러오기 ---------- */
+  function saveLocal() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state.pixels));
+    } catch (e) { /* 저장 실패는 무시 */ }
+  }
+
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return false;
+      var data = JSON.parse(raw);
+      if (!Array.isArray(data) || data.length !== SIZE * SIZE) return false;
+      state.pixels = data.map(function (v) { return typeof v === 'string' ? v : EMPTY; });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 실행 취소 ---------- */
+  function snapshot() {
+    state.undoStack.push(state.pixels.slice());
+    if (state.undoStack.length > 60) state.undoStack.shift();
+    state.redoStack.length = 0;
+    updateButtons();
+  }
+
+  function undo() {
+    if (!state.undoStack.length) return;
+    state.redoStack.push(state.pixels.slice());
+    state.pixels = state.undoStack.pop();
+    renderAll();
+    saveLocal();
+    updateButtons();
+  }
+
+  function redo() {
+    if (!state.redoStack.length) return;
+    state.undoStack.push(state.pixels.slice());
+    state.pixels = state.redoStack.pop();
+    renderAll();
+    saveLocal();
+    updateButtons();
+  }
+
+  function updateButtons() {
+    el.undo.disabled = state.undoStack.length === 0;
+    el.redo.disabled = state.redoStack.length === 0;
+  }
+
+  /* ---------- 채우기 ---------- */
+  function floodFill(startIndex, color) {
+    var target = state.pixels[startIndex];
+    if (target === color) return false;
+    var stack = [startIndex];
+    var seen = new Array(state.pixels.length).fill(false);
+    var changed = false;
+    while (stack.length) {
+      var idx = stack.pop();
+      if (idx < 0 || idx >= state.pixels.length || seen[idx]) continue;
+      seen[idx] = true;
+      if (state.pixels[idx] !== target) continue;
+      paintCell(idx, color);
+      changed = true;
+
+      var row = Math.floor(idx / SIZE);
+      var col = idx % SIZE;
+      if (col > 0) stack.push(idx - 1);
+      if (col < SIZE - 1) stack.push(idx + 1);
+      if (row > 0) stack.push(idx - SIZE);
+      if (row < SIZE - 1) stack.push(idx + SIZE);
+    }
+    return changed;
+  }
+
+  /* ---------- 입력 ---------- */
+  function indexFromPoint(x, y) {
+    var rect = el.board.getBoundingClientRect();
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return -1;
+    var col = Math.floor(((x - rect.left) / rect.width) * SIZE);
+    var row = Math.floor(((y - rect.top) / rect.height) * SIZE);
+    if (col < 0) col = 0;
+    if (col > SIZE - 1) col = SIZE - 1;
+    if (row < 0) row = 0;
+    if (row > SIZE - 1) row = SIZE - 1;
+    return row * SIZE + col;
+  }
+
+  function applyTool(index, isStart) {
+    if (index < 0) return;
+    if (state.tool === 'picker') {
+      var picked = state.pixels[index];
+      if (picked) {
+        setColor(picked);
+        setTool('pen');
+        toast('색을 가져왔어요');
+      }
+      return;
+    }
+    if (isStart) {
+      snapshot();
+      state.strokePushed = true;
+    }
+    if (state.tool === 'fill') {
+      floodFill(index, state.color);
+      saveLocal();
+      return;
+    }
+    if (paintCell(index, strokeColor())) saveLocal();
+  }
+
+  /* 두 점 사이를 이어 칠해서 빠르게 움직여도 끊기지 않게 */
+  function paintLine(fromIndex, toIndex, color) {
+    var x0 = fromIndex % SIZE;
+    var y0 = Math.floor(fromIndex / SIZE);
+    var x1 = toIndex % SIZE;
+    var y1 = Math.floor(toIndex / SIZE);
+    var dx = Math.abs(x1 - x0);
+    var dy = Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1;
+    var sy = y0 < y1 ? 1 : -1;
+    var err = dx - dy;
+    var guard = 0;
+    while (guard < 64) {
+      guard += 1;
+      paintCell(y0 * SIZE + x0, color);
+      if (x0 === x1 && y0 === y1) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  function strokeColor() {
+    return state.tool === 'eraser' ? EMPTY : state.color;
+  }
+
+  function startStroke(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    state.drawing = true;
+    state.strokePushed = false;
+    var index = indexFromPoint(event.clientX, event.clientY);
+    state.lastIndex = index;
+    applyTool(index, true);
+    if (state.tool === 'fill' || state.tool === 'picker') state.drawing = false;
+    if (event.cancelable) event.preventDefault();
+  }
+
+  function moveStroke(event) {
+    if (!state.drawing) return;
+    var index = indexFromPoint(event.clientX, event.clientY);
+    if (index < 0) return;
+    if (state.lastIndex >= 0 && index !== state.lastIndex && state.tool !== 'fill' && state.tool !== 'picker') {
+      paintLine(state.lastIndex, index, strokeColor());
+      saveLocal();
+    } else {
+      applyTool(index, false);
+    }
+    state.lastIndex = index;
+    if (event.cancelable) event.preventDefault();
+  }
+
+  function endStroke() {
+    state.drawing = false;
+    state.lastIndex = -1;
+  }
+
+  /* ---------- 도구/색 ---------- */
+  function setTool(tool) {
+    state.tool = tool;
+    for (var i = 0; i < el.tools.length; i += 1) {
+      el.tools[i].setAttribute('aria-pressed', el.tools[i].dataset.tool === tool ? 'true' : 'false');
+    }
+    el.board.style.cursor = tool === 'picker' ? 'copy' : (tool === 'eraser' ? 'cell' : 'crosshair');
+  }
+
+  function setColor(color) {
+    state.color = color;
+    var swatches = el.palette.querySelectorAll('.swatch');
+    for (var i = 0; i < swatches.length; i += 1) {
+      swatches[i].setAttribute('aria-pressed', swatches[i].dataset.color === color ? 'true' : 'false');
+    }
+  }
+
+  /* ---------- PNG ---------- */
+  function exportCanvas(scale) {
+    var px = scale || 20;
+    var canvas = document.createElement('canvas');
+    canvas.width = SIZE * px;
+    canvas.height = SIZE * px;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (var i = 0; i < state.pixels.length; i += 1) {
+      var color = state.pixels[i];
+      if (!color) continue;
+      var row = Math.floor(i / SIZE);
+      var col = i % SIZE;
+      ctx.fillStyle = color;
+      ctx.fillRect(col * px, row * px, px, px);
+    }
+    return canvas;
+  }
+
+  function downloadPng(scale) {
+    var canvas = exportCanvas(scale || 24);
+    var link = document.createElement('a');
+    link.download = 'pixel-art-' + new Date().toISOString().slice(0, 10) + '.png';
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast('PNG 파일을 저장했어요!');
+  }
+
+  /* ---------- 예시 그림 ---------- */
+  function drawExample() {
+    snapshot();
+    state.pixels = new Array(SIZE * SIZE).fill(EMPTY);
+    var heart = [
+      '..XX....XX......',
+      '.XXXX..XXXX.....',
+      'XXXXXXXXXXXX....',
+      'XXXXXXXXXXXX....',
+      'XXXXXXXXXXXX....',
+      '.XXXXXXXXXX.....',
+      '..XXXXXXXX......',
+      '...XXXXXX.......',
+      '....XXXX........',
+      '.....XX.........',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ];
+    var y0 = 2;
+    var x0 = 2;
+    for (var r = 0; r < heart.length; r += 1) {
+      for (var c = 0; c < SIZE; c += 1) {
+        if (heart[r].charAt(c) === 'X') {
+          var idx = (r + y0) * SIZE + (c + x0);
+          if (idx >= 0 && idx < state.pixels.length) state.pixels[idx] = '#ff6fa5';
+        }
+      }
+    }
+    renderAll();
+    saveLocal();
+    updateButtons();
+    toast('하트를 그려 봤어요. 이어서 칠해 보세요!');
+  }
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = null;
+  function toast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- 이벤트 연결 ---------- */
+  function bind() {
+    el.board.addEventListener('pointerdown', startStroke);
+    window.addEventListener('pointermove', moveStroke, { passive: false });
+    window.addEventListener('pointerup', endStroke);
+    window.addEventListener('pointercancel', endStroke);
+    el.board.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    for (var i = 0; i < el.tools.length; i += 1) {
+      el.tools[i].addEventListener('click', function () { setTool(this.dataset.tool); });
+    }
+
+    el.palette.addEventListener('click', function (event) {
+      var btn = event.target.closest ? event.target.closest('.swatch') : null;
+      if (!btn || !btn.dataset.color) return;
+      setColor(btn.dataset.color);
+      if (state.tool === 'eraser' || state.tool === 'picker') setTool('pen');
+    });
+
+    var customInput = document.getElementById('custom-color');
+    if (customInput) {
+      customInput.addEventListener('input', function () {
+        setColor(this.value);
+        var custom = this.parentElement;
+        custom.style.background = this.value;
+        if (state.tool === 'eraser' || state.tool === 'picker') setTool('pen');
+      });
+    }
+
+    el.undo.addEventListener('click', undo);
+    el.redo.addEventListener('click', redo);
+
+    el.grid.addEventListener('click', function () {
+      state.showGrid = !state.showGrid;
+      el.board.classList.toggle('no-grid', !state.showGrid);
+      el.grid.textContent = state.showGrid ? '🔲 격자 끄기' : '🔳 격자 켜기';
+    });
+
+    el.clear.addEventListener('click', function () {
+      var isEmpty = state.pixels.every(function (p) { return !p; });
+      if (isEmpty) { toast('이미 비어 있어요'); return; }
+      snapshot();
+      state.pixels = new Array(SIZE * SIZE).fill(EMPTY);
+      renderAll();
+      saveLocal();
+      updateButtons();
+      toast('전부 지웠어요. 실행 취소로 되돌릴 수 있어요');
+    });
+
+    el.example.addEventListener('click', drawExample);
+    el.save.addEventListener('click', function () { downloadPng(16); });
+    el.download.addEventListener('click', function () { downloadPng(48); });
+
+    document.addEventListener('keydown', function (event) {
+      var meta = event.ctrlKey || event.metaKey;
+      if (meta && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo(); else undo();
+      }
+    });
+  }
+
+  /* ---------- 시작 ---------- */
+  buildBoard();
+  buildPalette();
+  var restored = loadLocal();
+  renderAll();
+  bind();
+  setColor(state.color);
+  setTool('pen');
+  updateButtons();
+  if (restored) toast('지난번 그림을 불러왔어요');
+})();
+</script>
+</body>
+</html>

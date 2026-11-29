@@ -1,0 +1,32 @@
+[
+  {
+    "id": "2026-11-29-fraction-duel",
+    "date": "2026-11-29",
+    "title": "분수 대결!",
+    "category": "수학",
+    "description": "두 분수 중에 더 큰 쪽을 60초 안에 골라 보세요. 콤보를 이어 가면 점수가 쑥쑥 올라가요.",
+    "icon": "🍕",
+    "path": "apps/2026-11-29-fraction-duel/index.html",
+    "tags": ["분수", "비교", "타임어택"]
+  },
+  {
+    "id": "2026-11-29-pixel-art",
+    "date": "2026-11-29",
+    "title": "픽셀 아트 스튜디오",
+    "category": "창작",
+    "description": "16×16 격자에 색을 찍어 나만의 도트 그림을 그려요. PNG로 저장하고 다시 불러올 수 있어요.",
+    "icon": "🎨",
+    "path": "apps/2026-11-29-pixel-art/index.html",
+    "tags": ["그림", "도트", "PNG 저장"]
+  },
+  {
+    "id": "2026-11-29-word-flash",
+    "date": "2026-11-29",
+    "title": "영단어 플래시",
+    "category": "영어",
+    "description": "초4 필수 영단어 40개를 카드로 외우고 4지선다 퀴즈로 확인해요. 발음도 들려줘요.",
+    "icon": "🔤",
+    "path": "apps/2026-11-29-word-flash/index.html",
+    "tags": ["영단어", "발음", "퀴즈"]
+  }
+]

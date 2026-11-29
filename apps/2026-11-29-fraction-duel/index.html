@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>분수 대결! · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#4f7df9" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍕</text></svg>" />
+<style>
+  :root{
+    --ink:#1b2340; --soft:#5d6683; --line:#e4e9f7;
+    --blue:#4f7df9; --blue-dark:#3159cf; --mint:#22c08a; --red:#f26d6d; --gold:#ffb020;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; min-height:100%;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+    color:var(--ink); line-height:1.5; word-break:keep-all;
+    background:
+      radial-gradient(900px 420px at 8% -8%, #dfe9ff 0%, rgba(223,233,255,0) 60%),
+      radial-gradient(700px 360px at 100% 4%, #ffe7d6 0%, rgba(255,231,214,0) 60%),
+      #f6f8ff;
+    display:flex; flex-direction:column;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  a{color:inherit;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:14px 16px 10px;
+  }
+  .back{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:9px 14px; border-radius:999px; border:1.5px solid var(--line);
+    background:#fff; font-size:13.5px; font-weight:700; text-decoration:none; color:var(--soft);
+    box-shadow:0 3px 10px rgba(40,60,120,.06);
+  }
+  .back:active{transform:scale(.97);}
+  .sound{
+    width:40px; height:40px; border-radius:50%; border:1.5px solid var(--line); background:#fff;
+    font-size:17px; cursor:pointer; box-shadow:0 3px 10px rgba(40,60,120,.06);
+  }
+  main{width:100%; max-width:620px; margin:0 auto; padding:0 16px 26px; flex:1 1 auto; display:flex; flex-direction:column;}
+
+  .title{text-align:center; margin:6px 0 4px; font-size:clamp(1.5rem,6vw,1.9rem); letter-spacing:-.03em;}
+  .subtitle{text-align:center; margin:0 0 18px; color:var(--soft); font-size:14px;}
+
+  .panel{
+    background:var(--card); border:1px solid var(--line); border-radius:22px;
+    box-shadow:0 12px 30px rgba(40,60,120,.08); padding:18px;
+  }
+
+  /* 시작 화면 */
+  .diff-list{display:flex; flex-direction:column; gap:10px; margin:14px 0 16px;}
+  .diff{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    padding:14px; border-radius:16px; border:2px solid var(--line); background:#fbfcff;
+    font:inherit; cursor:pointer; transition:.15s;
+  }
+  .diff:hover{border-color:#c8d6f8;}
+  .diff[aria-pressed="true"]{border-color:var(--blue); background:#eef3ff; box-shadow:0 6px 16px rgba(79,125,249,.16);}
+  .diff-emoji{font-size:24px; line-height:1;}
+  .diff-name{font-weight:800; font-size:15.5px;}
+  .diff-desc{font-size:12.5px; color:var(--soft);}
+  .diff-check{margin-left:auto; width:20px; height:20px; border-radius:50%; border:2px solid #cfd8ee; flex:0 0 auto;}
+  .diff[aria-pressed="true"] .diff-check{border-color:var(--blue); background:var(--blue); box-shadow:inset 0 0 0 3px #fff;}
+
+  .btn-primary{
+    display:block; width:100%; padding:16px; border:0; border-radius:16px;
+    background:linear-gradient(180deg,#5b88ff,#3f6ff0); color:#fff;
+    font:inherit; font-size:17px; font-weight:800; letter-spacing:-.01em; cursor:pointer;
+    box-shadow:0 10px 22px rgba(63,111,240,.32);
+  }
+  .btn-primary:active{transform:translateY(1px);}
+  .btn-ghost{
+    display:block; width:100%; padding:14px; margin-top:10px; border-radius:16px;
+    border:2px solid var(--line); background:#fff; color:var(--soft);
+    font:inherit; font-size:15px; font-weight:700; cursor:pointer;
+  }
+  .rules{margin:16px 0 0; padding:12px 14px; background:#f4f7ff; border-radius:14px; font-size:13px; color:var(--soft);}
+  .rules b{color:var(--ink);}
+
+  /* 게임 화면 */
+  .hud{display:flex; gap:8px; margin-bottom:12px;}
+  .hud-item{
+    flex:1 1 0; padding:9px 6px; text-align:center; background:#fff; border:1px solid var(--line);
+    border-radius:14px; box-shadow:0 4px 12px rgba(40,60,120,.05);
+  }
+  .hud-label{display:block; font-size:11px; font-weight:700; color:var(--soft); letter-spacing:.02em;}
+  .hud-value{display:block; font-size:19px; font-weight:900; letter-spacing:-.02em;}
+  .hud-value.combo{color:var(--gold);}
+  .timebar{height:10px; border-radius:999px; background:#e8edf9; overflow:hidden; margin-bottom:16px;}
+  .timebar-fill{height:100%; width:100%; border-radius:999px; background:linear-gradient(90deg,#63e0b0,#22c08a); transition:width .1s linear, background .3s;}
+  .timebar-fill.low{background:linear-gradient(90deg,#ffb36b,#f26d6d);}
+
+  .ask{text-align:center; font-size:15px; font-weight:800; color:var(--soft); margin:0 0 12px;}
+  .board{display:flex; align-items:stretch; gap:10px; margin-bottom:16px;}
+  .vs{align-self:center; font-size:13px; font-weight:900; color:#9aa3bb;}
+
+  .frac{
+    flex:1 1 0; min-width:0; padding:14px 10px; border-radius:18px; border:2.5px solid var(--line);
+    background:#fbfcff; display:flex; flex-direction:column; align-items:center; gap:10px;
+    transition:border-color .18s, background .18s, transform .18s;
+  }
+  .frac.correct{border-color:var(--mint); background:#edfbf5; transform:scale(1.03);}
+  .frac.wrong{border-color:var(--red); background:#fdf0f0; animation:shake .34s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  .frac-text{display:flex; flex-direction:column; align-items:center; font-weight:900; line-height:1.05; letter-spacing:-.03em;}
+  .frac-text .n{font-size:clamp(1.5rem,7vw,2rem);}
+  .frac-text .bar{width:100%; height:4px; background:currentColor; border-radius:2px; margin:4px 0;}
+  .frac-text .d{font-size:clamp(1.5rem,7vw,2rem);}
+
+  .bar-visual{display:flex; width:100%; height:34px; border-radius:8px; overflow:hidden; background:#eef2fb; border:1px solid #e2e8f6;}
+  .seg{flex:1 1 0; border-right:1px solid rgba(255,255,255,.75); transition:background .15s;}
+  .seg:last-child{border-right:0;}
+  .seg.on{background:linear-gradient(180deg,#7fa4ff,#4f7df9);}
+  .frac-b .seg.on{background:linear-gradient(180deg,#ffb469,#f58a1f);}
+
+  .answers{display:flex; flex-direction:column; gap:9px;}
+  .answer{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:15px;
+    border-radius:15px; border:2px solid var(--line); background:#fff;
+    font:inherit; font-size:15.5px; font-weight:800; color:var(--ink); cursor:pointer;
+    transition:.14s;
+  }
+  .answer:active{transform:scale(.99);}
+  .answer:hover{border-color:#c8d6f8; background:#f8faff;}
+  .answer:disabled{opacity:.62; cursor:default;}
+  .answer-row{display:flex; gap:9px;}
+  .answer-row .answer{flex:1 1 0;}
+  .answer.equal{background:#fffdf3; border-color:#f6e6b8; color:#8a6a10;}
+  .answer.equal:hover{background:#fff9e6;}
+
+  .feedback{min-height:26px; margin:12px 0 0; text-align:center; font-size:15px; font-weight:800; color:var(--soft);}
+  .feedback.good{color:var(--mint);}
+  .feedback.bad{color:var(--red);}
+  .float-score{
+    position:fixed; left:50%; top:38%; transform:translate(-50%,0); pointer-events:none;
+    font-size:30px; font-weight:900; color:var(--mint); opacity:0; z-index:50;
+    text-shadow:0 4px 12px rgba(34,192,138,.35);
+  }
+  .float-score.show{animation:pop 800ms ease-out;}
+  @keyframes pop{
+    0%{opacity:0; transform:translate(-50%,10px) scale(.7);}
+    25%{opacity:1; transform:translate(-50%,-6px) scale(1.1);}
+    100%{opacity:0; transform:translate(-50%,-52px) scale(1);}
+  }
+
+  /* 결과 화면 */
+  .result-emoji{font-size:56px; text-align:center; line-height:1; margin:6px 0 10px;}
+  .result-title{text-align:center; margin:0 0 6px; font-size:1.4rem; letter-spacing:-.02em;}
+  .result-msg{text-align:center; margin:0 0 18px; color:var(--soft); font-size:14px;}
+  .result-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:16px;}
+  .result-cell{padding:12px; border-radius:14px; background:#f5f8ff; text-align:center;}
+  .result-cell .k{display:block; font-size:11.5px; font-weight:700; color:var(--soft);}
+  .result-cell .v{display:block; font-size:20px; font-weight:900; letter-spacing:-.02em;}
+  .best{margin:0 0 14px; text-align:center; font-size:13px; font-weight:800; color:var(--gold);}
+
+  .hidden{display:none !important;}
+  .foot{margin-top:auto; padding:20px 0 6px; text-align:center; font-size:11.5px; color:#9aa3bb;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+  <button class="sound" id="sound-btn" type="button" aria-label="소리 켜기" title="소리">🔊</button>
+</div>
+
+<main>
+  <h1 class="title">🍕 분수 대결!</h1>
+  <p class="subtitle">두 분수 중 더 큰 쪽을 골라 보세요!</p>
+
+  <!-- 시작 화면 -->
+  <section id="screen-start" class="panel">
+    <p style="margin:0 0 2px; font-weight:800; font-size:15px;">난이도를 골라 주세요</p>
+    <div class="diff-list" role="group" aria-label="난이도 선택">
+      <button type="button" class="diff" data-diff="easy" aria-pressed="true">
+        <span class="diff-emoji">🌱</span>
+        <span>
+          <span class="diff-name">쉬움</span>
+          <span class="diff-desc" style="display:block;">분모가 같아요 · 분자만 비교</span>
+        </span>
+        <span class="diff-check" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="diff" data-diff="normal" aria-pressed="false">
+        <span class="diff-emoji">🔥</span>
+        <span>
+          <span class="diff-name">보통</span>
+          <span class="diff-desc" style="display:block;">분모가 달라도 OK · 여러 분수</span>
+        </span>
+        <span class="diff-check" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="diff" data-diff="hard" aria-pressed="false">
+        <span class="diff-emoji">🏆</span>
+        <span>
+          <span class="diff-name">도전</span>
+          <span class="diff-desc" style="display:block;">아주 비슷한 분수들 · 집중!</span>
+        </span>
+        <span class="diff-check" aria-hidden="true"></span>
+      </button>
+    </div>
+    <button type="button" class="btn-primary" id="start-btn">60초 도전 시작</button>
+    <div class="rules">
+      <b>규칙</b> · 60초 동안 최대한 많이 맞혀요.<br />
+      맞히면 <b>10점</b>, 연속으로 맞히면 콤보 보너스가 붙어요. 틀리면 콤보가 0이 돼요.<br />
+      키보드 <b>←</b> <b>↓</b> <b>→</b> 로도 답할 수 있어요.
+    </div>
+  </section>
+
+  <!-- 게임 화면 -->
+  <section id="screen-play" class="hidden">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">점수</span><span class="hud-value" id="hud-score">0</span></div>
+      <div class="hud-item"><span class="hud-label">콤보</span><span class="hud-value combo" id="hud-combo">0</span></div>
+      <div class="hud-item"><span class="hud-label">정답</span><span class="hud-value" id="hud-correct">0</span></div>
+      <div class="hud-item"><span class="hud-label">남은 시간</span><span class="hud-value" id="hud-time">60</span></div>
+    </div>
+    <div class="timebar"><div class="timebar-fill" id="timebar"></div></div>
+    <p class="ask" id="ask">어느 분수가 더 클까요?</p>
+    <div class="board">
+      <div class="frac frac-a" id="frac-a">
+        <div class="frac-text" id="frac-a-text"></div>
+        <div class="bar-visual" id="frac-a-bar"></div>
+      </div>
+      <span class="vs">VS</span>
+      <div class="frac frac-b" id="frac-b">
+        <div class="frac-text" id="frac-b-text"></div>
+        <div class="bar-visual" id="frac-b-bar"></div>
+      </div>
+    </div>
+    <div class="answers">
+      <div class="answer-row">
+        <button type="button" class="answer" data-answer="left" id="ans-left">← 왼쪽이 커요</button>
+        <button type="button" class="answer" data-answer="right" id="ans-right">오른쪽이 커요 →</button>
+      </div>
+      <button type="button" class="answer equal" data-answer="equal" id="ans-equal">= 같아요</button>
+    </div>
+    <p class="feedback" id="feedback" aria-live="polite">&nbsp;</p>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section id="screen-end" class="panel hidden">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <h2 class="result-title" id="result-title">참 잘했어요!</h2>
+    <p class="result-msg" id="result-msg"></p>
+    <div class="result-grid">
+      <div class="result-cell"><span class="k">점수</span><span class="v" id="res-score">0</span></div>
+      <div class="result-cell"><span class="k">맞힌 문제</span><span class="v" id="res-correct">0</span></div>
+      <div class="result-cell"><span class="k">정답률</span><span class="v" id="res-acc">0%</span></div>
+      <div class="result-cell"><span class="k">최고 콤보</span><span class="v" id="res-combo">0</span></div>
+    </div>
+    <p class="best" id="res-best"></p>
+    <button type="button" class="btn-primary" id="again-btn">다시 도전!</button>
+    <button type="button" class="btn-ghost" id="change-btn">난이도 바꾸기</button>
+  </section>
+
+  <div class="float-score" id="float-score"></div>
+  <p class="foot">선우의 웹앱 포트폴리오 · 분수 대결</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var GAME_SECONDS = 60;
+  var BEST_KEY = 'fracDuel:best';
+
+  var DIFFICULTY = {
+    easy:   { name: '쉬움', scoreMul: 1 },
+    normal: { name: '보통', scoreMul: 1.5 },
+    hard:   { name: '도전', scoreMul: 2 }
+  };
+
+  var el = {
+    start: document.getElementById('screen-start'),
+    play: document.getElementById('screen-play'),
+    end: document.getElementById('screen-end'),
+    startBtn: document.getElementById('start-btn'),
+    againBtn: document.getElementById('again-btn'),
+    changeBtn: document.getElementById('change-btn'),
+    soundBtn: document.getElementById('sound-btn'),
+    diffBtns: document.querySelectorAll('.diff'),
+    score: document.getElementById('hud-score'),
+    combo: document.getElementById('hud-combo'),
+    correct: document.getElementById('hud-correct'),
+    time: document.getElementById('hud-time'),
+    timebar: document.getElementById('timebar'),
+    fracA: document.getElementById('frac-a'),
+    fracB: document.getElementById('frac-b'),
+    fracAText: document.getElementById('frac-a-text'),
+    fracBText: document.getElementById('frac-b-text'),
+    fracABar: document.getElementById('frac-a-bar'),
+    fracBBar: document.getElementById('frac-b-bar'),
+    answers: document.querySelectorAll('.answer'),
+    feedback: document.getElementById('feedback'),
+    floatScore: document.getElementById('float-score'),
+    resScore: document.getElementById('res-score'),
+    resCorrect: document.getElementById('res-correct'),
+    resAcc: document.getElementById('res-acc'),
+    resCombo: document.getElementById('res-combo'),
+    resBest: document.getElementById('res-best'),
+    resEmoji: document.getElementById('result-emoji'),
+    resTitle: document.getElementById('result-title'),
+    resMsg: document.getElementById('result-msg')
+  };
+
+  var state = {
+    difficulty: 'easy',
+    running: false,
+    locked: false,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    correct: 0,
+    total: 0,
+    timeLeft: GAME_SECONDS,
+    answer: 'left',
+    ticker: null,
+    soundOn: true
+  };
+
+  /* ---------- 오디오 ---------- */
+  var audioCtx = null;
+  function beep(freq, duration, type, gainValue) {
+    if (!state.soundOn) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(gainValue || 0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) { /* 소리는 실패해도 게임은 계속 */ }
+  }
+  function soundCorrect() { beep(660, 0.12, 'sine', 0.09); setTimeout(function () { beep(990, 0.14, 'sine', 0.07); }, 90); }
+  function soundWrong() { beep(200, 0.22, 'sawtooth', 0.05); }
+  function soundEnd() { beep(520, 0.16, 'triangle', 0.08); setTimeout(function () { beep(780, 0.22, 'triangle', 0.08); }, 150); }
+
+  /* ---------- 수학 ---------- */
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function pick(arr) { return arr[randInt(0, arr.length - 1)]; }
+  function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+  function compareFractions(a, b) {
+    var left = a.num * b.den;
+    var right = b.num * a.den;
+    if (left > right) return 'left';
+    if (left < right) return 'right';
+    return 'equal';
+  }
+  function value(f) { return f.num / f.den; }
+
+  function makeEasy() {
+    var den = randInt(3, 9);
+    var n1 = randInt(1, den - 1);
+    var n2 = randInt(1, den - 1);
+    var guard = 0;
+    while (n1 === n2 && guard < 60) { n2 = randInt(1, den - 1); guard += 1; }
+    return { a: { num: n1, den: den }, b: { num: n2, den: den } };
+  }
+
+  function makeNormal() {
+    var dens = [2, 3, 4, 5, 6, 8, 10];
+    var d1 = pick(dens);
+    var d2 = pick(dens);
+    var guard = 0;
+    while (d1 === d2 && guard < 30) { d2 = pick(dens); guard += 1; }
+    var a = { num: randInt(1, d1 - 1), den: d1 };
+    var b = { num: randInt(1, d2 - 1), den: d2 };
+    return { a: a, b: b };
+  }
+
+  function makeHard() {
+    var best = null;
+    for (var i = 0; i < 120; i += 1) {
+      var d1 = randInt(4, 12);
+      var d2 = randInt(4, 12);
+      if (d1 === d2) continue;
+      var a = { num: randInt(1, d1 - 1), den: d1 };
+      var b = { num: randInt(1, d2 - 1), den: d2 };
+      var gap = Math.abs(value(a) - value(b));
+      if (gap > 0.005 && gap < 0.16) { best = { a: a, b: b }; break; }
+      if (!best) best = { a: a, b: b };
+    }
+    return best || makeNormal();
+  }
+
+  var MAKERS = { easy: makeEasy, normal: makeNormal, hard: makeHard };
+
+  /* ---------- 화면 그리기 ---------- */
+  function fractionText(f) {
+    return '<span class="n">' + f.num + '</span><span class="bar"></span><span class="d">' + f.den + '</span>';
+  }
+  function fractionBar(f) {
+    var html = '';
+    for (var i = 0; i < f.den; i += 1) {
+      html += '<span class="seg' + (i < f.num ? ' on' : '') + '"></span>';
+    }
+    return html;
+  }
+
+  function newQuestion() {
+    var pair = MAKERS[state.difficulty]();
+    state.answer = compareFractions(pair.a, pair.b);
+
+    el.fracAText.innerHTML = fractionText(pair.a);
+    el.fracBText.innerHTML = fractionText(pair.b);
+    el.fracABar.innerHTML = fractionBar(pair.a);
+    el.fracBBar.innerHTML = fractionBar(pair.b);
+    el.fracA.className = 'frac frac-a';
+    el.fracB.className = 'frac frac-b';
+    el.feedback.textContent = '\u00a0';
+    el.feedback.className = 'feedback';
+
+    state.locked = false;
+    for (var i = 0; i < el.answers.length; i += 1) el.answers[i].disabled = false;
+  }
+
+  function updateHud() {
+    el.score.textContent = Math.round(state.score);
+    el.combo.textContent = state.combo;
+    el.correct.textContent = state.correct;
+    el.time.textContent = Math.ceil(state.timeLeft);
+    var pct = Math.max(0, Math.min(100, (state.timeLeft / GAME_SECONDS) * 100));
+    el.timebar.style.width = pct + '%';
+    if (state.timeLeft <= 10) el.timebar.className = 'timebar-fill low';
+    else el.timebar.className = 'timebar-fill';
+  }
+
+  function showFloat(text) {
+    el.floatScore.textContent = text;
+    el.floatScore.className = 'float-score show';
+    setTimeout(function () { el.floatScore.className = 'float-score'; }, 820);
+  }
+
+  /* ---------- 진행 ---------- */
+  function answer(choice) {
+    if (!state.running || state.locked) return;
+    state.locked = true;
+    for (var i = 0; i < el.answers.length; i += 1) el.answers[i].disabled = true;
+
+    state.total += 1;
+    var isRight = choice === state.answer;
+
+    var correctEl = state.answer === 'left' ? el.fracA : (state.answer === 'right' ? el.fracB : null);
+    if (correctEl) correctEl.classList.add('correct');
+
+    if (isRight) {
+      state.combo += 1;
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      state.correct += 1;
+      var bonus = Math.min(state.combo - 1, 10) * 2;
+      var points = Math.round((10 + bonus) * DIFFICULTY[state.difficulty].scoreMul);
+      state.score += points;
+
+      el.feedback.textContent = state.combo >= 3 ? '정답! ' + state.combo + '콤보 🔥 +' + points : '정답! +' + points;
+      el.feedback.className = 'feedback good';
+      showFloat('+' + points);
+      soundCorrect();
+    } else {
+      state.combo = 0;
+      if (choice === 'left') el.fracA.classList.add('wrong');
+      if (choice === 'right') el.fracB.classList.add('wrong');
+
+      var answerText = state.answer === 'left' ? '왼쪽' : (state.answer === 'right' ? '오른쪽' : '같아요');
+      el.feedback.textContent = '아쉬워요! 정답은 ' + answerText;
+      el.feedback.className = 'feedback bad';
+      soundWrong();
+    }
+
+    updateHud();
+    setTimeout(function () {
+      if (state.running) newQuestion();
+    }, isRight ? 520 : 900);
+  }
+
+  function tick() {
+    state.timeLeft -= 0.1;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      updateHud();
+      endGame();
+      return;
+    }
+    updateHud();
+  }
+
+  function startGame() {
+    state.running = true;
+    state.locked = false;
+    state.score = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.correct = 0;
+    state.total = 0;
+    state.timeLeft = GAME_SECONDS;
+
+    el.start.classList.add('hidden');
+    el.end.classList.add('hidden');
+    el.play.classList.remove('hidden');
+
+    updateHud();
+    newQuestion();
+
+    if (state.ticker) clearInterval(state.ticker);
+    state.ticker = setInterval(tick, 100);
+  }
+
+  function bestScore() {
+    try { return parseInt(localStorage.getItem(BEST_KEY + ':' + state.difficulty), 10) || 0; }
+    catch (e) { return 0; }
+  }
+  function saveBest(score) {
+    try { localStorage.setItem(BEST_KEY + ':' + state.difficulty, String(score)); } catch (e) { /* 저장 불가 시 무시 */ }
+  }
+
+  function endGame() {
+    state.running = false;
+    if (state.ticker) { clearInterval(state.ticker); state.ticker = null; }
+
+    el.play.classList.add('hidden');
+    el.end.classList.remove('hidden');
+
+    var accuracy = state.total > 0 ? Math.round((state.correct / state.total) * 100) : 0;
+    var score = Math.round(state.score);
+
+    el.resScore.textContent = score;
+    el.resCorrect.textContent = state.correct + ' / ' + state.total;
+    el.resAcc.textContent = accuracy + '%';
+    el.resCombo.textContent = state.maxCombo;
+
+    var best = bestScore();
+    if (score > best) {
+      saveBest(score);
+      el.resBest.textContent = '🏅 새로운 최고 점수! (' + DIFFICULTY[state.difficulty].name + ')';
+    } else {
+      el.resBest.textContent = '최고 점수: ' + best + '점 (' + DIFFICULTY[state.difficulty].name + ')';
+    }
+
+    if (score >= 200) {
+      el.resEmoji.textContent = '🏆';
+      el.resTitle.textContent = '분수 왕!';
+      el.resMsg.textContent = '엄청 빨라요. 분수 비교를 완벽하게 하고 있어요!';
+    } else if (score >= 120) {
+      el.resEmoji.textContent = '🎉';
+      el.resTitle.textContent = '아주 잘했어요!';
+      el.resMsg.textContent = '조금만 더 연습하면 분수 왕이에요.';
+    } else if (score >= 60) {
+      el.resEmoji.textContent = '👏';
+      el.resTitle.textContent = '잘했어요!';
+      el.resMsg.textContent = '콤보를 이어 가면 점수가 훨씬 커져요.';
+    } else {
+      el.resEmoji.textContent = '💪';
+      el.resTitle.textContent = '좋은 시작이에요!';
+      el.resMsg.textContent = '쉬움 난이도부터 천천히 해 봐요.';
+    }
+
+    soundEnd();
+  }
+
+  /* ---------- 이벤트 ---------- */
+  function selectDifficulty(btn) {
+    state.difficulty = btn.getAttribute('data-diff') || 'easy';
+    for (var i = 0; i < el.diffBtns.length; i += 1) {
+      el.diffBtns[i].setAttribute('aria-pressed', el.diffBtns[i] === btn ? 'true' : 'false');
+    }
+  }
+
+  for (var i = 0; i < el.diffBtns.length; i += 1) {
+    el.diffBtns[i].addEventListener('click', function () { selectDifficulty(this); });
+  }
+
+  el.startBtn.addEventListener('click', startGame);
+  el.againBtn.addEventListener('click', startGame);
+  el.changeBtn.addEventListener('click', function () {
+    el.end.classList.add('hidden');
+    el.start.classList.remove('hidden');
+  });
+
+  for (var j = 0; j < el.answers.length; j += 1) {
+    el.answers[j].addEventListener('click', function () {
+      answer(this.getAttribute('data-answer'));
+    });
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (!state.running) return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); answer('left'); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); answer('right'); }
+    else if (event.key === 'ArrowDown' || event.key === '=' ) { event.preventDefault(); answer('equal'); }
+  });
+
+  el.soundBtn.addEventListener('click', function () {
+    state.soundOn = !state.soundOn;
+    el.soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    el.soundBtn.setAttribute('aria-label', state.soundOn ? '소리 끄기' : '소리 켜기');
+    if (state.soundOn) beep(700, 0.08, 'sine', 0.06);
+  });
+
+  window.addEventListener('visibilitychange', function () {
+    if (document.hidden && state.running) {
+      /* 탭을 벗어나면 일시정지 대신 종료하지 않고 시간만 흘러가게 두지 않는다 */
+      if (state.ticker) { clearInterval(state.ticker); state.ticker = null; }
+    } else if (!document.hidden && state.running && !state.ticker) {
+      state.ticker = setInterval(tick, 100);
+    }
+  });
+
+  updateHud();
+})();
+</script>
+</body>
+</html>
