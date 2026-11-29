@@ -92,7 +92,7 @@
   .back-label{font-size:11px; font-weight:900; color:var(--gold); letter-spacing:.06em; margin:0 0 6px;}
   .mean{margin:0 0 12px; font-size:15px; font-weight:800; line-height:1.55; letter-spacing:-.01em;}
   .ex{margin:0; padding:11px 13px; border-radius:12px; background:rgba(44,74,124,.06); border-left:3px solid var(--navy); font-size:12.5px; color:#4b536e; line-height:1.6;}
-  .ex b{color:var(--navy);}
+  .ex b{color:var(--navy); margin-right:4px;}
 
   .card-nav{display:flex; align-items:center; gap:8px; margin-top:14px;}
   .nav-btn{
@@ -517,10 +517,12 @@
     $('best-line').textContent = b < 0 ? '최고 점수: 아직 없음' : '최고 점수: ' + b + '점';
   }
 
-  function buildQuestion(item, pool) {
-    /* pool: 이번 퀴즈에 쓰는 10개 -> 오답 보기를 여기서 뽑아 난이도를 맞춘다 */
+  function buildQuestion(item) {
+    /* 오답 보기는 같은 종류(속담은 속담, 사자성어는 사자성어)에서 뽑아 난이도를 맞춘다 */
     var askMeaning = Math.random() < 0.55;
-    var others = shuffle(pool.filter(function (x) { return x.w !== item.w; })).slice(0, 3);
+    var others = shuffle(ITEMS.filter(function (x) {
+      return x.w !== item.w && x.type === item.type;
+    })).slice(0, 3);
 
     if (askMeaning) {
       return {
@@ -532,7 +534,7 @@
     }
     return {
       item: item,
-      text: '다음 뜻을 가진 ' + (item.type === '속담' ? '속담' : '사자성어') + '은?<br><span style="font-size:14.5px; color:#4b536e;">“' + esc(item.m) + '”</span>',
+      text: '다음 뜻을 가진 ' + (item.type === '속담' ? '속담은?' : '사자성어는?') + '<br><span style="font-size:14.5px; color:#4b536e;">“' + esc(item.m) + '”</span>',
       answer: item.w + (item.hanja ? ' (' + item.hanja + ')' : ''),
       options: shuffle([item.w + (item.hanja ? ' (' + item.hanja + ')' : '')].concat(
         others.map(function (o) { return o.w + (o.hanja ? ' (' + o.hanja + ')' : ''); })
@@ -542,7 +544,7 @@
 
   function startQuiz() {
     var pool = shuffle(ITEMS).slice(0, QUIZ_LEN);
-    var qs = pool.map(function (it) { return buildQuestion(it, pool); });
+    var qs = pool.map(function (it) { return buildQuestion(it); });
     state = { started: true, deck: qs, index: 0, combo: 0, maxCombo: 0, score: 0, correct: 0, wrong: [] };
     elStart.classList.add('hidden');
     elResult.classList.add('hidden');
