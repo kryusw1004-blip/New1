@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>로봇 명령 퍼즐 · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#eef4ff" />
+<meta name="description" content="명령 블록을 차례로 넣어 로봇을 별까지 데려가는 논리·코딩 퍼즐" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
+<style>
+  :root{
+    --ink:#16224a; --soft:#66739a; --line:#dde5f8;
+    --card:#ffffff; --blue:#4f7df9; --blue-dark:#2f56c8;
+    --mint:#12b98a; --amber:#ffb020; --red:#ef5350;
+    --wall:#33406b; --floor:#f5f8ff;
+    --radius:20px;
+    --shadow:0 10px 26px rgba(40,60,120,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    color:var(--ink); line-height:1.55; word-break:keep-all;
+    background:
+      radial-gradient(900px 420px at 8% -8%, #dfe9ff 0%, rgba(223,233,255,0) 62%),
+      radial-gradient(760px 380px at 100% 2%, #e2fbf2 0%, rgba(226,251,242,0) 58%),
+      #f7f9ff;
+    padding:0 0 calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 16px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 0 6px;}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; color:#4a5878; font-size:13.5px; font-weight:700;
+    text-decoration:none; box-shadow:0 2px 8px rgba(40,60,120,.06);
+  }
+  .back:active{transform:scale(.97);}
+  .badge{
+    padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:800;
+    color:#2b56c9; background:#e6efff;
+  }
+
+  header.head{text-align:center; padding:6px 0 16px;}
+  header.head h1{margin:6px 0 6px; font-size:clamp(1.5rem,5.8vw,2.05rem); letter-spacing:-.03em;}
+  header.head p{margin:0 auto; max-width:34em; color:var(--soft); font-size:13.5px;}
+
+  .game{display:grid; gap:14px; grid-template-columns:1fr;}
+  @media (min-width:840px){
+    .game{grid-template-columns:minmax(0,1fr) 360px; align-items:start; gap:18px;}
+  }
+
+  /* ---------- 보드 ---------- */
+  .board-card{
+    background:var(--card); border:1px solid var(--line); border-radius:24px; padding:12px;
+    box-shadow:var(--shadow);
+  }
+  .board{
+    display:grid; grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));
+    gap:6px; width:100%;
+  }
+  .cell{
+    position:relative; aspect-ratio:1/1; border-radius:10px; display:grid; place-items:center;
+    font-size:19px; line-height:1; user-select:none;
+  }
+  .cell.floor{background:var(--floor); box-shadow:inset 0 0 0 1px #e6ecfb;}
+  .cell.wall{
+    background:linear-gradient(160deg,#3b4a75,#28324f);
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.12);
+  }
+  .cell.robot{background:#e8f0ff; box-shadow:inset 0 0 0 2px rgba(79,125,249,.55);}
+  .cell .goal{font-size:0.78em; filter:drop-shadow(0 2px 4px rgba(255,176,32,.5));}
+  .cell.locked .goal{opacity:.4; filter:grayscale(.6);}
+  .cell .gem{font-size:0.72em;}
+  .cell .bot{font-size:0.95em; animation:hop .9s ease-in-out infinite;}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .cell .dir{
+    position:absolute; right:2px; bottom:0px; font-size:10px; font-weight:900; color:#2f56c8;
+    background:#fff; border-radius:999px; padding:0 3px; line-height:1.35;
+    box-shadow:0 1px 4px rgba(40,60,120,.18);
+  }
+  @media (prefers-reduced-motion: reduce){ .cell .bot{animation:none;} }
+
+  .hud{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:10px 6px 2px; font-size:12.5px; font-weight:700; color:var(--soft);
+  }
+  .hud span b{color:var(--ink);}
+
+  /* ---------- 조작 패널 ---------- */
+  .panel{display:flex; flex-direction:column; gap:12px;}
+  .box{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:13px; box-shadow:var(--shadow);}
+  .box > h2{
+    margin:0 0 9px; font-size:12.5px; font-weight:800; color:var(--soft);
+    letter-spacing:.02em; display:flex; align-items:center; justify-content:space-between;
+  }
+
+  .levelbar{display:flex; align-items:center; gap:8px;}
+  .levelbar button{
+    flex:0 0 auto; width:38px; height:38px; border-radius:12px; border:1.5px solid var(--line);
+    background:#fff; color:#3f4d72; font-size:15px; font-weight:800; cursor:pointer;
+  }
+  .levelbar button:disabled{opacity:.35; cursor:default;}
+  .levelbar .name{flex:1 1 auto; min-width:0; text-align:center; font-size:14px; font-weight:800;}
+  .levelbar .name small{display:block; font-size:11.5px; font-weight:700; color:var(--soft);}
+  .record{margin-top:8px; font-size:12.5px; color:var(--soft); font-weight:700; text-align:center;}
+
+  .msg{
+    margin:0 0 10px; padding:10px 12px; border-radius:14px; background:#f2f6ff;
+    font-size:13.5px; font-weight:700; color:#2f4372; min-height:44px;
+    display:flex; align-items:center;
+  }
+  .msg.ok{background:#e6fbf2; color:#0c7a58;}
+  .msg.warn{background:#fff2f1; color:#b03a34;}
+
+  .palette{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .palette button{
+    display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 4px;
+    border-radius:15px; border:1.5px solid #d7e2fb; background:#fff; color:#24325c;
+    font:inherit; font-size:12px; font-weight:800; cursor:pointer; transition:.13s;
+  }
+  .palette button .ic{font-size:20px; line-height:1.1;}
+  .palette button:hover{border-color:#9db9f7; background:#f6f9ff;}
+  .palette button:active{transform:scale(.96);}
+  .palette button:disabled{opacity:.45; cursor:default;}
+
+  .quick{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:8px;}
+  .quick button{
+    padding:9px 6px; border-radius:12px; border:1.5px dashed #c9d8f9; background:#f8fbff;
+    color:#3a4b78; font:inherit; font-size:12.5px; font-weight:800; cursor:pointer;
+  }
+  .quick button:active{transform:scale(.97);}
+
+  .program{
+    display:flex; flex-wrap:wrap; gap:6px; min-height:52px; align-content:flex-start;
+    padding:8px; border-radius:14px; background:#f7faff; border:1.5px dashed #dbe5fa;
+  }
+  .program .empty{margin:2px; font-size:12.5px; color:#8b97b5; font-weight:600;}
+  .program .chip{
+    display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:10px;
+    background:#fff; border:1.5px solid #dbe5fa; font-size:14px; font-weight:800; color:#2d3a61;
+    animation:pop .16s ease-out;
+  }
+  .program .chip b{font-size:10px; color:#8b97b5; font-weight:800;}
+  .program .chip.on{background:#4f7df9; border-color:#4f7df9; color:#fff; transform:translateY(-2px);}
+  .program .chip.on b{color:#dbe7ff;}
+  @keyframes pop{from{transform:scale(.8); opacity:.4} to{transform:scale(1); opacity:1}}
+
+  .actions{display:grid; grid-template-columns:1.4fr 1fr; gap:8px; margin-top:10px;}
+  .actions button{
+    padding:12px 8px; border-radius:14px; border:0; font:inherit; font-size:14px; font-weight:800;
+    cursor:pointer; transition:.13s;
+  }
+  #run{background:linear-gradient(180deg,#5a86ff,#3d68e8); color:#fff; box-shadow:0 8px 18px rgba(61,104,232,.32);}
+  #run.stop{background:linear-gradient(180deg,#ff7d70,#e2493c); box-shadow:0 8px 18px rgba(226,73,60,.3);}
+  #run:active{transform:scale(.98);}
+  .actions .ghost{background:#eef3ff; color:#3a4b78; border:1.5px solid #d7e2fb;}
+  .actions .ghost:active{transform:scale(.98);}
+  .actions .ghost:disabled{opacity:.45; cursor:default;}
+
+  footer.foot{margin:26px 0 0; text-align:center; font-size:12px; color:#9aa4bf;}
+  footer.foot a{color:#4f7df9; text-decoration:none; font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+    <span class="badge">논리 · 코딩</span>
+  </div>
+
+  <header class="head">
+    <h1>🤖 로봇 명령 퍼즐</h1>
+    <p>명령을 차례로 넣고 <b>▶ 실행</b>을 누르면 로봇이 그대로 움직여요. 💎를 모두 모은 뒤 별⭐에 도착하면 성공!</p>
+  </header>
+
+  <div class="game">
+    <div>
+      <div class="board-card">
+        <div class="board" id="board" role="img" aria-label="로봇 퍼즐 보드"></div>
+        <div class="hud">
+          <span>💎 <b id="gem-info">없음</b></span>
+          <span>로봇 방향 <b id="dir-name">오른쪽</b></span>
+          <span>명령 <b id="cmd-count">0개</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="box">
+        <div class="levelbar">
+          <button type="button" id="prev" aria-label="이전 단계">◀</button>
+          <div class="name"><span id="level-name">1단계</span><small id="level-count">1 / 6</small></div>
+          <button type="button" id="next" aria-label="다음 단계">▶</button>
+        </div>
+        <div class="record" id="record">최고 기록: 아직 없어요</div>
+      </div>
+
+      <div class="box">
+        <p class="msg" id="msg" aria-live="polite">명령을 넣고 ▶ 실행을 눌러요.</p>
+
+        <h2>명령 넣기</h2>
+        <div class="palette">
+          <button type="button" data-cmd="F"><span class="ic">⬆</span>앞으로</button>
+          <button type="button" data-cmd="L"><span class="ic">↺</span>왼쪽 돌기</button>
+          <button type="button" data-cmd="R"><span class="ic">↻</span>오른쪽 돌기</button>
+        </div>
+        <div class="quick">
+          <button type="button" id="repeat3">앞으로 ×3 (반복)</button>
+          <button type="button" id="undo">↩ 마지막 지우기</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="run">▶ 실행</button>
+          <button type="button" class="ghost" id="reset">🔄 처음으로</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2><span>내가 넣은 명령</span><span id="prog-label">0개</span></h2>
+        <div class="program" id="program"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    키보드로도 돼요: <b>↑</b> 앞으로 · <b>←</b> 왼쪽 · <b>→</b> 오른쪽 · <b>Enter</b> 실행
+    · <a href="../../index.html">포트폴리오로 돌아가기</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LEVELS = [
+    { name: '1단계 · 곧장 가기', rows: [
+      '#######',
+      '#S....#',
+      '#.###.#',
+      '#.###.#',
+      '#....G#',
+      '#######'
+    ]},
+    { name: '2단계 · 별 먼저 줍기', rows: [
+      '#######',
+      '#S..*.#',
+      '####.##',
+      '#.....#',
+      '#.###.#',
+      '#..G..#',
+      '#######'
+    ]},
+    { name: '3단계 · ㄹ자 길', rows: [
+      '#######',
+      '#S#...#',
+      '#.#.#.#',
+      '#.#.#.#',
+      '#...*.#',
+      '#####G#',
+      '#######'
+    ]},
+    { name: '4단계 · 크게 돌기', rows: [
+      '#######',
+      '#S....#',
+      '#####.#',
+      '#..*#.#',
+      '#.#.#.#',
+      '#G#...#',
+      '#######'
+    ]},
+    { name: '5단계 · 보석까지 왕복', rows: [
+      '#######',
+      '#S.#..#',
+      '#.#.#.#',
+      '#...#.#',
+      '#.#.#.#',
+      '#*#..G#',
+      '#######'
+    ]},
+    { name: '6단계 · 긴 여행', rows: [
+      '#######',
+      '#S....#',
+      '#.###.#',
+      '#.#*#.#',
+      '#.#.#.#',
+      '#G#...#',
+      '#######'
+    ]}
+  ];
+
+  var DIRS = [
+    { dx: 1, dy: 0, icon: '→', name: '오른쪽' },
+    { dx: 0, dy: 1, icon: '↓', name: '아래' },
+    { dx: -1, dy: 0, icon: '←', name: '왼쪽' },
+    { dx: 0, dy: -1, icon: '↑', name: '위' }
+  ];
+
+  var CMD_ICON = { F: '⬆', L: '↺', R: '↻' };
+  var BEST_KEY = 'webappPortfolio:robotPuzzle:best:v1';
+  var MAX_CMDS = 60;
+
+  var el = {
+    board: document.getElementById('board'),
+    gemInfo: document.getElementById('gem-info'),
+    dirName: document.getElementById('dir-name'),
+    cmdCount: document.getElementById('cmd-count'),
+    msg: document.getElementById('msg'),
+    program: document.getElementById('program'),
+    progLabel: document.getElementById('prog-label'),
+    run: document.getElementById('run'),
+    reset: document.getElementById('reset'),
+    undo: document.getElementById('undo'),
+    repeat3: document.getElementById('repeat3'),
+    prev: document.getElementById('prev'),
+    next: document.getElementById('next'),
+    levelName: document.getElementById('level-name'),
+    levelCount: document.getElementById('level-count'),
+    record: document.getElementById('record')
+  };
+
+  var palette = Array.prototype.slice.call(document.querySelectorAll('.palette button'));
+
+  var best = loadBest();
+
+  var state = {
+    level: 0,
+    grid: [],
+    rows: 0,
+    cols: 0,
+    x: 0,
+    y: 0,
+    dir: 0,
+    cmds: [],
+    gems: {},
+    gemTotal: 0,
+    running: false,
+    runId: 0,
+    highlight: -1
+  };
+
+  function loadBest() {
+    try {
+      var raw = localStorage.getItem(BEST_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return obj && typeof obj === 'object' ? obj : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* 저장 불가 시 무시 */ }
+  }
+
+  function setMsg(text, kind) {
+    el.msg.textContent = text;
+    el.msg.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function remainingGems() {
+    var n = 0;
+    for (var key in state.gems) {
+      if (Object.prototype.hasOwnProperty.call(state.gems, key)) n += 1;
+    }
+    return n;
+  }
+
+  /* ---------- 그리기 ---------- */
+  function render() {
+    var html = '';
+    for (var y = 0; y < state.rows; y += 1) {
+      for (var x = 0; x < state.cols; x += 1) {
+        var ch = state.grid[y][x];
+        var cls = 'cell';
+        var inner = '';
+        if (ch === '#') {
+          cls += ' wall';
+        } else {
+          cls += ' floor';
+          if (ch === 'G') {
+            inner = '<span class="goal">⭐</span>';
+            if (remainingGems() > 0) cls += ' locked';
+          }
+          if (state.gems[x + ',' + y]) inner = '<span class="gem">💎</span>';
+          if (state.x === x && state.y === y) {
+            cls += ' robot';
+            inner = '<span class="bot">🤖</span><span class="dir">' + DIRS[state.dir].icon + '</span>';
+          }
+        }
+        html += '<div class="' + cls + '">' + inner + '</div>';
+      }
+    }
+    el.board.innerHTML = html;
+    el.board.style.setProperty('--cols', String(state.cols));
+
+    el.dirName.textContent = DIRS[state.dir].name;
+    if (state.gemTotal > 0) {
+      el.gemInfo.textContent = (state.gemTotal - remainingGems()) + ' / ' + state.gemTotal;
+    } else {
+      el.gemInfo.textContent = '없음';
+    }
+  }
+
+  function renderProgram() {
+    if (!state.cmds.length) {
+      el.program.innerHTML = '<p class="empty">아직 명령이 없어요. 위 버튼을 눌러 명령을 넣어 보세요.</p>';
+    } else {
+      el.program.innerHTML = state.cmds.map(function (c, i) {
+        var on = state.highlight === i ? ' on' : '';
+        return '<span class="chip' + on + '"><b>' + (i + 1) + '</b>' + CMD_ICON[c] + '</span>';
+      }).join('');
+    }
+    el.progLabel.textContent = state.cmds.length + '개';
+    el.cmdCount.textContent = state.cmds.length + '개';
+    el.undo.disabled = state.running || state.cmds.length === 0;
+  }
+
+  function updateButtons() {
+    el.run.textContent = state.running ? '⏹ 멈추기' : '▶ 실행';
+    el.run.className = state.running ? 'stop' : '';
+    palette.forEach(function (b) { b.disabled = state.running; });
+    el.repeat3.disabled = state.running;
+    el.reset.disabled = state.running;
+    el.undo.disabled = state.running || state.cmds.length === 0;
+  }
+
+  function updateRecord() {
+    var rec = best[state.level];
+    el.record.textContent = (rec || rec === 0)
+      ? '최고 기록: ' + rec + '개 명령'
+      : '최고 기록: 아직 없어요';
+  }
+
+  /* ---------- 단계 ---------- */
+  function loadLevel(index) {
+    stopRun(null);
+    state.level = index;
+    var lv = LEVELS[index];
+    state.grid = lv.rows.map(function (row) { return row.split(''); });
+    state.rows = state.grid.length;
+    state.cols = state.grid[0].length;
+    state.cmds = [];
+    state.gems = {};
+    state.gemTotal = 0;
+    state.highlight = -1;
+    state.dir = 0;
+    state.x = 0;
+    state.y = 0;
+
+    for (var y = 0; y < state.rows; y += 1) {
+      for (var x = 0; x < state.cols; x += 1) {
+        var ch = state.grid[y][x];
+        if (ch === 'S') {
+          state.x = x;
+          state.y = y;
+          state.grid[y][x] = '.';
+        } else if (ch === '*') {
+          state.gems[x + ',' + y] = true;
+          state.gemTotal += 1;
+          state.grid[y][x] = '.';
+        }
+      }
+    }
+
+    el.levelName.textContent = lv.name;
+    el.levelCount.textContent = (index + 1) + ' / ' + LEVELS.length;
+    el.prev.disabled = index === 0;
+    el.next.disabled = index === LEVELS.length - 1;
+    setMsg('명령을 넣고 ▶ 실행을 눌러요.');
+    updateRecord();
+    render();
+    renderProgram();
+    updateButtons();
+  }
+
+  /* ---------- 명령 ---------- */
+  function addCmd(cmd) {
+    if (state.running) return;
+    if (state.cmds.length >= MAX_CMDS) {
+      setMsg('명령이 너무 많아요! ' + MAX_CMDS + '개까지만 넣을 수 있어요.', 'warn');
+      return;
+    }
+    state.cmds.push(cmd);
+    renderProgram();
+  }
+
+  function undo() {
+    if (state.running) return;
+    if (!state.cmds.length) return;
+    state.cmds.pop();
+    renderProgram();
+  }
+
+  function resetProgram() {
+    if (state.running) return;
+    loadLevel(state.level);
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function stopRun(message, kind) {
+    state.runId += 1;
+    state.running = false;
+    state.highlight = -1;
+    renderProgram();
+    updateButtons();
+    if (message) setMsg(message, kind);
+  }
+
+  function step(cmd) {
+    if (cmd === 'L') {
+      state.dir = (state.dir + 3) % 4;
+    } else if (cmd === 'R') {
+      state.dir = (state.dir + 1) % 4;
+    } else {
+      var d = DIRS[state.dir];
+      var nx = state.x + d.dx;
+      var ny = state.y + d.dy;
+      if (nx < 0 || ny < 0 || nx >= state.cols || ny >= state.rows || state.grid[ny][nx] === '#') {
+        render();
+        return false;
+      }
+      state.x = nx;
+      state.y = ny;
+      var key = nx + ',' + ny;
+      if (state.gems[key]) delete state.gems[key];
+    }
+    render();
+    return true;
+  }
+
+  function checkWin() {
+    if (state.grid[state.y][state.x] !== 'G') return false;
+    var left = remainingGems();
+    if (left > 0) {
+      setMsg('별⭐은 아직이에요! 💎가 ' + left + '개 남았어요.', 'warn');
+      return false;
+    }
+    finishWin();
+    return true;
+  }
+
+  function finishWin() {
+    var used = state.cmds.length;
+    state.runId += 1;
+    state.running = false;
+    state.highlight = -1;
+    renderProgram();
+    updateButtons();
+
+    var prev = best[state.level];
+    var recordMsg = '';
+    if (typeof prev !== 'number' || used < prev) {
+      best[state.level] = used;
+      saveBest();
+      recordMsg = ' 🏅 새 기록!';
+    }
+    updateRecord();
+
+    var tail = state.level < LEVELS.length - 1
+      ? ' 오른쪽 ▶ 버튼으로 다음 단계에 도전해 보세요!'
+      : ' 모든 단계를 끝냈어요. 정말 멋져요! 👏';
+    setMsg('성공! 🎉 ' + used + '개 명령으로 도착했어요.' + recordMsg + tail, 'ok');
+  }
+
+  async function run() {
+    if (state.running) {
+      stopRun('실행을 멈췄어요. 명령을 고쳐 보세요.');
+      return;
+    }
+    if (!state.cmds.length) {
+      setMsg('먼저 명령을 넣어 보세요. 🙂', 'warn');
+      return;
+    }
+    state.running = true;
+    var myId = state.runId + 1;
+    state.runId = myId;
+    updateButtons();
+    setMsg('로봇이 움직이고 있어요…');
+
+    for (var i = 0; i < state.cmds.length; i += 1) {
+      if (myId !== state.runId) return;
+      state.highlight = i;
+      renderProgram();
+      var ok = step(state.cmds[i]);
+      if (!ok) {
+        stopRun('앗, 벽에 부딪혔어요! 🧱 명령을 고쳐 보세요.', 'warn');
+        return;
+      }
+      if (checkWin()) return;
+      await sleep(330);
+      if (myId !== state.runId) return;
+    }
+
+    if (myId !== state.runId) return;
+    state.running = false;
+    state.highlight = -1;
+    renderProgram();
+    updateButtons();
+    setMsg('명령을 다 실행했어요. 별⭐까지 가려면 명령이 더 필요해요.');
+  }
+
+  /* ---------- 이벤트 ---------- */
+  palette.forEach(function (btn) {
+    btn.addEventListener('click', function () { addCmd(btn.getAttribute('data-cmd')); });
+  });
+
+  el.repeat3.addEventListener('click', function () {
+    addCmd('F');
+    addCmd('F');
+    addCmd('F');
+  });
+
+  el.undo.addEventListener('click', undo);
+  el.reset.addEventListener('click', resetProgram);
+  el.run.addEventListener('click', run);
+  el.prev.addEventListener('click', function () {
+    if (state.level > 0) loadLevel(state.level - 1);
+  });
+  el.next.addEventListener('click', function () {
+    if (state.level < LEVELS.length - 1) loadLevel(state.level + 1);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowUp') { e.preventDefault(); addCmd('F'); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); addCmd('L'); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); addCmd('R'); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(); }
+    else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
+  });
+
+  loadLevel(0);
+})();
+</script>
+</body>
+</html>

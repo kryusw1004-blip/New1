@@ -1,5 +1,35 @@
 [
   {
+    "id": "2026-12-01-robot-command",
+    "date": "2026-12-01",
+    "title": "로봇 명령 퍼즐",
+    "category": "논리",
+    "description": "명령 블록을 차례로 넣어 로봇을 별까지 데려가는 코딩 퍼즐. 6단계, 💎 보석 모으기와 최고 기록 도전!",
+    "icon": "🤖",
+    "path": "apps/2026-12-01-robot-command/index.html",
+    "tags": ["코딩", "순서", "퍼즐"]
+  },
+  {
+    "id": "2026-12-01-korea-map-quiz",
+    "date": "2026-12-01",
+    "title": "대한민국 시·도 탐험",
+    "category": "사회",
+    "description": "17개 시·도를 약도에서 눌러 보고, 지도 위치·도청 소재지·자랑거리 퀴즈 10문제에 도전해요.",
+    "icon": "🗺️",
+    "path": "apps/2026-12-01-korea-map-quiz/index.html",
+    "tags": ["지리", "시·도", "퀴즈"]
+  },
+  {
+    "id": "2026-12-01-music-pad",
+    "date": "2026-12-01",
+    "title": "리듬 메이커 · 멜로디 패드",
+    "category": "음악",
+    "description": "드럼 리듬을 만들고, 다섯 음 건반으로 멜로디를 녹음해 연주하고, 들은 소리를 그대로 따라 하는 청음 놀이.",
+    "icon": "🎵",
+    "path": "apps/2026-12-01-music-pad/index.html",
+    "tags": ["리듬", "멜로디", "청음"]
+  },
+  {
     "id": "2026-11-30-solar-system",
     "date": "2026-11-30",
     "title": "태양계 행성 탐험",
