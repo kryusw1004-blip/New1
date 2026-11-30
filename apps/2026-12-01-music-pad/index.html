@@ -543,7 +543,7 @@
   function earUpdate() {
     el.eStage.textContent = ear.stage + 1;
     el.eScore.textContent = ear.score;
-    el.eLen.textContent = ear.seq.length ? ear.seq.length + '음' : '3음';
+    el.eLen.textContent = ((ear.mode === 'idle') ? (3 + ear.stage) : (ear.seq.length || 3 + ear.stage)) + '음';
     var pads = el.earPads.querySelectorAll('.pad');
     for (var i = 0; i < pads.length; i += 1) pads[i].classList.toggle('ask', ear.mode === 'input');
   }

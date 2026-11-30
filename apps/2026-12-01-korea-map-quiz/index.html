@@ -71,7 +71,7 @@
   .tile .em{font-size:15px; line-height:1.1;}
   .tile:active{transform:scale(.96);}
   .tile.sel{box-shadow:0 0 0 3px rgba(28,37,65,.28), 0 6px 14px rgba(28,37,65,.16); transform:translateY(-2px);}
-  .tile.blank{color:transparent;}
+  .tile.blank{color:transparent; box-shadow:0 2px 6px rgba(40,60,120,.07);}
   .tile.blank .em{opacity:0;}
   .tile.ok{outline:3px solid #12b98a; outline-offset:1px;}
   .tile.ng{outline:3px solid #e2493c; outline-offset:1px; opacity:.85;}
@@ -306,6 +306,24 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  // 받침 유무에 따라 조사를 골라요
+  function hasFinal(word) {
+    var s = String(word || '');
+    if (!s.length) return false;
+    var code = s.charCodeAt(s.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return false;
+    return (code - 0xAC00) % 28 !== 0;
+  }
+
+  function josa(word, withFinal, withoutFinal) {
+    return String(word) + (hasFinal(word) ? withFinal : withoutFinal);
+  }
+
+  // '이에요 / 예요' 조사
+  function copula(word) {
+    return String(word) + (hasFinal(word) ? '이에요' : '예요');
+  }
+
   /* ---------- 약도 그리기 ---------- */
   function renderLegend() {
     var html = '';
@@ -320,7 +338,8 @@
   function tileHtml(region, blank) {
     var b = BANDS[region.band];
     var style = 'grid-row:' + region.r + ';grid-column:' + region.c +
-      ';background:' + b.bg + ';color:' + (blank ? 'transparent' : b.ink) + ';border-color:' + b.solid + '33;';
+      ';background:' + b.bg + ';color:' + (blank ? 'transparent' : b.ink) +
+      ';border-color:' + b.solid + (blank ? 'aa' : '33') + ';';
     return '<button type="button" class="tile' + (blank ? ' blank' : '') + '" data-key="' + escapeHtml(region.key) +
       '" style="' + style + '" aria-label="' + escapeHtml(region.name) + '">' +
       '<span class="em">' + region.emoji + '</span>' +
@@ -378,7 +397,7 @@
         type: 'find',
         key: r.key,
         tag: '지도에서 찾기',
-        prompt: escapeHtml(r.short) + '를 지도에서 찾아 눌러 보세요.',
+        prompt: josa(escapeHtml(r.short), '을', '를') + ' 지도에서 찾아 눌러 보세요.',
         hint: '이름이 가려진 약도예요. 실제 위치를 떠올려 보세요.'
       });
     });
@@ -411,7 +430,7 @@
         hint: '',
         options: uniqueRegions(r.key),
         answer: r.short,
-        explain: '바로 ' + r.name + '이에요.'
+        explain: '바로 ' + copula(r.name) + '!'
       });
     });
 
@@ -506,8 +525,8 @@
     btn.classList.add(key === q.key ? 'ok' : 'ng');
     var target = byKey(q.key);
     answer(key === q.key,
-      '정답이에요! ' + target.name + '은(는) 바로 여기 있어요.',
-      '아쉬워요! ' + target.name + '은(는) 초록색으로 표시된 곳이에요.');
+      '정답이에요! ' + josa(target.name, '은', '는') + ' 바로 여기 있어요.',
+      '아쉬워요! ' + josa(target.name, '은', '는') + ' 초록색으로 표시된 곳이에요.');
   });
 
   el.choices.addEventListener('click', function (e) {
@@ -524,7 +543,7 @@
     if (picked !== q.answer) btn.classList.add('ng');
     answer(picked === q.answer,
       '정답이에요! ' + q.explain,
-      '아쉬워요. 정답은 ' + q.answer + '이에요. ' + q.explain);
+      '아쉬워요. 정답은 ' + copula(q.answer) + '.');
   });
 
   el.next.addEventListener('click', function () {
