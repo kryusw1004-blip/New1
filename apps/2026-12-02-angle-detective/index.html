@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>각도 탐정 · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#eef4ff" />
+<meta name="description" content="각도기로 각을 읽고, 원하는 각도를 직접 만드는 초4 수학 놀이" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>" />
+<style>
+  :root{
+    --ink:#16224a; --soft:#66739a; --line:#dde5f8;
+    --card:#ffffff; --blue:#4f7df9; --blue-dark:#2f56c8;
+    --mint:#12b98a; --amber:#f5a623; --red:#ef5350;
+    --radius:20px;
+    --shadow:0 10px 26px rgba(40,60,120,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  [hidden]{display:none !important;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    color:var(--ink); line-height:1.55; word-break:keep-all;
+    background:
+      radial-gradient(900px 420px at 6% -10%, #dfe9ff 0%, rgba(223,233,255,0) 62%),
+      radial-gradient(760px 380px at 100% 0%, #fff2df 0%, rgba(255,242,223,0) 58%),
+      #f7f9ff;
+    padding:0 0 calc(26px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 14px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 0 6px; flex-wrap:wrap;}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; color:#4a5878; font-size:13.5px; font-weight:700;
+    text-decoration:none; box-shadow:0 2px 8px rgba(40,60,120,.06);
+  }
+  .back:active{transform:scale(.97);}
+  .badge{
+    padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:800;
+    color:#2b56c9; background:#e6efff;
+  }
+
+  header.head{text-align:center; padding:4px 0 14px;}
+  header.head h1{margin:4px 0 6px; font-size:clamp(1.5rem,5.8vw,2.05rem); letter-spacing:-.03em;}
+  header.head p{margin:0 auto; max-width:36em; color:var(--soft); font-size:13.5px;}
+
+  .mode-tabs{display:flex; gap:8px; padding:6px; background:#fff; border:1px solid var(--line);
+    border-radius:999px; box-shadow:var(--shadow); margin:0 auto 14px; max-width:460px;}
+  .mode-tab{
+    flex:1; border:0; background:transparent; padding:10px 8px; border-radius:999px;
+    font-family:inherit; font-size:13.5px; font-weight:800; color:#6d7a9c; cursor:pointer;
+  }
+  .mode-tab[aria-selected="true"]{background:linear-gradient(160deg,#5b87ff,#3d67e0); color:#fff; box-shadow:0 6px 16px rgba(61,103,224,.30);}
+
+  .hud{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
+  .hud-cell{background:#fff; border:1px solid var(--line); border-radius:16px; padding:8px 6px; text-align:center; box-shadow:0 4px 14px rgba(40,60,120,.06);}
+  .hud-label{display:block; font-size:11px; font-weight:700; color:var(--soft); letter-spacing:.02em;}
+  .hud-value{display:block; font-size:18px; font-weight:900; color:#2f56c8; line-height:1.25;}
+  .hud-value small{font-size:11px; font-weight:800; color:#8b96b5;}
+
+  .stage{background:var(--card); border:1px solid var(--line); border-radius:24px; padding:12px; box-shadow:var(--shadow); position:relative;}
+  .prompt{text-align:center; font-size:14.5px; font-weight:800; color:#33406b; margin:4px 0 8px; min-height:22px;}
+  .prompt b{color:#2f56c8; font-size:1.15em;}
+  .prompt .sub{display:block; font-size:12px; font-weight:700; color:#8b96b5; margin-top:2px;}
+
+  svg#dial{display:block; width:100%; height:auto; touch-action:none; user-select:none;}
+  #dial .tick{stroke:#b9c4dc; stroke-width:1.4;}
+  #dial .tick.major{stroke:#8896b6; stroke-width:2;}
+  #dial .tick.mid{stroke:#a3b0cb; stroke-width:1.7;}
+  #dial .tick-label{fill:#7c88a8; font-size:11px; font-weight:700; font-family:inherit;}
+  #dial .arc-bg{fill:#f2f6ff;}
+  #dial .arc-base{fill:none; stroke:#cfd9ee; stroke-width:2;}
+  #dial .arm{stroke:#2f56c8; stroke-width:5; stroke-linecap:round;}
+  #dial .base-arm{stroke:#25335c; stroke-width:5; stroke-linecap:round;}
+  #dial .sector{fill:rgba(79,125,249,.16);}
+  #dial .sector.build{fill:rgba(245,166,35,.18);}
+  #dial .center{fill:#25335c;}
+  #dial .knob{fill:#fff; stroke:#f5a623; stroke-width:5; cursor:grab;}
+  #dial .knob:active{cursor:grabbing;}
+  #dial.hide-protractor .protractor{display:none;}
+
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
+  .answer{
+    border:2px solid #dbe3f6; background:#fff; border-radius:16px; padding:14px 8px;
+    font-family:inherit; font-size:19px; font-weight:900; color:#25335c; cursor:pointer;
+    transition:transform .08s ease, border-color .15s ease, background .15s ease;
+  }
+  .answer:active{transform:scale(.97);}
+  .answer.correct{border-color:#12b98a; background:#e6faf3; color:#0b8a67;}
+  .answer.wrong{border-color:#ef5350; background:#fdeceb; color:#c0392b;}
+  .answer:disabled{cursor:default;}
+
+  .build-actions{display:grid; grid-template-columns:1fr; gap:10px; margin-top:12px;}
+  .nudge-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .btn{
+    border:0; border-radius:16px; padding:13px 14px; font-family:inherit; font-size:15px; font-weight:800;
+    cursor:pointer; transition:transform .08s ease, filter .15s ease;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:linear-gradient(160deg,#5b87ff,#3d67e0); color:#fff; box-shadow:0 8px 20px rgba(61,103,224,.28);}
+  .btn-ghost{background:#eef2fb; color:#41507a; border:1.5px solid #dbe3f6;}
+  .btn-mint{background:linear-gradient(160deg,#25c79a,#0fa77e); color:#fff; box-shadow:0 8px 20px rgba(15,167,126,.26);}
+
+  .feedback{margin-top:10px; border-radius:16px; padding:11px 14px; font-size:13.5px; font-weight:700; display:none;}
+  .feedback.show{display:block;}
+  .feedback.ok{background:#e6faf3; color:#0b7a5d; border:1.5px solid #b6ecd9;}
+  .feedback.no{background:#fdeceb; color:#b23a2f; border:1.5px solid #f6c9c5;}
+  .feedback b{font-weight:900;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px;}
+  .legend span{font-size:12px; font-weight:800; padding:5px 11px; border-radius:999px; background:#eef3ff; color:#3d5aa8;}
+  .legend span.warm{background:#fff4e3; color:#b06f0c;}
+
+  /* 결과 */
+  .result{
+    position:absolute; inset:0; border-radius:24px; background:rgba(247,249,255,.96);
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:24px 18px; text-align:center;
+    backdrop-filter:blur(2px);
+  }
+  .result.show{display:flex;}
+  .result .big{font-size:46px; line-height:1;}
+  .result h2{margin:2px 0 0; font-size:22px; letter-spacing:-.02em;}
+  .result p{margin:0; color:var(--soft); font-size:13.5px; font-weight:700;}
+  .result .score-line{font-size:17px; font-weight:900; color:#2f56c8;}
+  .result .btn{min-width:190px; margin-top:6px;}
+
+  footer.tip{max-width:760px; margin:16px auto 0; padding:14px 16px; background:#fff; border:1px dashed #cbd7f0; border-radius:16px; font-size:12.5px; color:#5d6a8c;}
+  footer.tip b{color:#33406b;}
+  footer.tip ul{margin:6px 0 0; padding-left:18px;}
+  footer.tip li{margin:2px 0;}
+
+  @media (min-width:760px){
+    .stage{padding:16px;}
+    .answers{grid-template-columns:repeat(4,1fr);}
+    .build-actions{grid-template-columns:1fr 2fr;}
+  }
+  .shake{animation:shake .4s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .pop{animation:pop .35s ease;}
+  @keyframes pop{0%{transform:scale(.95)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+    <span class="badge">📐 수학 · 각도</span>
+  </div>
+
+  <header class="head">
+    <h1>📐 각도 탐정</h1>
+    <p>각도기 눈금을 읽어 각의 크기를 맞히고, 원하는 각도를 직접 만들어 보세요.</p>
+  </header>
+
+  <div class="mode-tabs" role="tablist" aria-label="놀이 방식">
+    <button class="mode-tab" role="tab" id="tab-read" aria-selected="true" data-mode="read">🔍 각도 읽기</button>
+    <button class="mode-tab" role="tab" id="tab-build" aria-selected="false" data-mode="build">🧭 각 만들기</button>
+  </div>
+
+  <div class="hud" aria-live="polite">
+    <div class="hud-cell"><span class="hud-label">문제</span><span class="hud-value" id="hud-q">1<small>/10</small></span></div>
+    <div class="hud-cell"><span class="hud-label">점수</span><span class="hud-value" id="hud-score">0</span></div>
+    <div class="hud-cell"><span class="hud-label">연속 정답</span><span class="hud-value" id="hud-streak">0</span></div>
+  </div>
+
+  <section class="stage" id="stage">
+    <p class="prompt" id="prompt">이 각은 몇 도일까요?<span class="sub" id="prompt-sub">각도기 눈금을 잘 살펴보세요.</span></p>
+
+    <svg id="dial" viewBox="0 0 400 252" role="img" aria-labelledby="dial-title">
+      <title id="dial-title">각도기 위에 그려진 각</title>
+      <path class="arc-bg" d="M30 220 A170 170 0 0 1 370 220 Z"/>
+      <path class="arc-base" d="M30 220 A170 170 0 0 1 370 220"/>
+      <g class="protractor" id="ticks"></g>
+      <line class="base-arm" x1="200" y1="220" x2="370" y2="220" stroke-linecap="round"/>
+      <path class="sector" id="sector" d=""/>
+      <line class="arm" id="arm" x1="200" y1="220" x2="370" y2="220"/>
+      <circle class="center" cx="200" cy="220" r="6"/>
+      <circle class="knob" id="knob" cx="370" cy="220" r="12" aria-hidden="true"/>
+    </svg>
+
+    <div class="answers" id="answers"></div>
+
+    <div class="build-actions" id="build-actions" hidden>
+      <div class="nudge-row">
+        <button class="btn btn-ghost" id="nudge-left" type="button">↺ 조금 줄이기</button>
+        <button class="btn btn-ghost" id="nudge-right" type="button">↻ 조금 늘리기</button>
+      </div>
+      <button class="btn btn-primary" id="check-build" type="button">이 각도로 정답 확인</button>
+    </div>
+
+    <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+    <div class="legend">
+      <span>예각 0°보다 크고 90°보다 작아요</span>
+      <span class="warm">직각 딱 90°</span>
+      <span>둔각 90°보다 크고 180°보다 작아요</span>
+    </div>
+
+    <div class="result" id="result" aria-live="polite">
+      <div class="big" id="result-icon">🎉</div>
+      <h2 id="result-title">10문제 완료!</h2>
+      <p class="score-line" id="result-score">점수 0점</p>
+      <p id="result-note"></p>
+      <button class="btn btn-primary" id="restart" type="button">다시 도전하기</button>
+    </div>
+  </section>
+
+  <footer class="tip">
+    <b>각도 탐정 사용법</b>
+    <ul>
+      <li><b>각도 읽기</b> — 각도기 위에 그려진 각을 보고 알맞은 각도를 고르세요. 한 판에 10문제예요.</li>
+      <li><b>각 만들기</b> — 문제에 나온 각도가 되도록 파란 선 끝의 <b>동그란 손잡이</b>를 끌어 보세요. 숫자는 확인을 눌러야 보여요.</li>
+      <li>맞히면 점수가 오르고, 연속으로 맞히면 보너스 점수를 받아요. 최고 점수는 이 기기에 저장돼요.</li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CX = 200, CY = 220, R = 170, SECTOR_R = 62;
+  var ROUND_SIZE = 10;
+  var STORE_BEST = 'angleDetective:best';
+  var STORE_MODE = 'angleDetective:mode';
+
+  var svg = document.getElementById('dial');
+  var ticks = document.getElementById('ticks');
+  var armEl = document.getElementById('arm');
+  var sectorEl = document.getElementById('sector');
+  var knobEl = document.getElementById('knob');
+  var promptEl = document.getElementById('prompt');
+  var promptSub = document.getElementById('prompt-sub');
+  var answersEl = document.getElementById('answers');
+  var buildActions = document.getElementById('build-actions');
+  var feedbackEl = document.getElementById('feedback');
+  var hudQ = document.getElementById('hud-q');
+  var hudScore = document.getElementById('hud-score');
+  var hudStreak = document.getElementById('hud-streak');
+  var resultEl = document.getElementById('result');
+  var resultTitle = document.getElementById('result-title');
+  var resultScore = document.getElementById('result-score');
+  var resultNote = document.getElementById('result-note');
+  var resultIcon = document.getElementById('result-icon');
+  var tabRead = document.getElementById('tab-read');
+  var tabBuild = document.getElementById('tab-build');
+
+  var state = {
+    mode: 'read',
+    index: 0,
+    score: 0,
+    streak: 0,
+    best: 0,
+    answer: 0,
+    target: 0,
+    draft: 0,
+    locked: false,
+    roundId: 0,
+    used: []
+  };
+
+  function readStore(key, fallback) {
+    try {
+      var v = localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function writeStore(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* 저장할 수 없어도 놀이는 계속 */ }
+  }
+
+  function pointFor(deg, radius) {
+    var rad = deg * Math.PI / 180;
+    return { x: CX + radius * Math.cos(rad), y: CY - radius * Math.sin(rad) };
+  }
+
+  function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i -= 1) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    return list;
+  }
+
+  function angleType(deg) {
+    if (deg < 90) return { name: '예각', why: '90°보다 작아요' };
+    if (deg === 90) return { name: '직각', why: '딱 90°예요' };
+    return { name: '둔각', why: '90°보다 커요' };
+  }
+
+  /* ---------- 각도기 눈금 ---------- */
+  function drawProtractor() {
+    var html = '';
+    for (var deg = 0; deg <= 180; deg += 5) {
+      var outer = pointFor(deg, R);
+      var isMajor = deg % 30 === 0;
+      var len = isMajor ? 18 : (deg % 10 === 0 ? 12 : 7);
+      var inner = pointFor(deg, R - len);
+      html += '<line class="tick' + (isMajor ? ' major' : (deg % 10 === 0 ? ' mid' : '')) +
+        '" x1="' + outer.x.toFixed(1) + '" y1="' + outer.y.toFixed(1) +
+        '" x2="' + inner.x.toFixed(1) + '" y2="' + inner.y.toFixed(1) + '"/>';
+      if (isMajor) {
+        var lab = pointFor(deg, R - 32);
+        html += '<text class="tick-label" x="' + lab.x.toFixed(1) + '" y="' + (lab.y + 4).toFixed(1) +
+          '" text-anchor="middle">' + deg + '</text>';
+      }
+    }
+    html += '<text class="tick-label" x="' + (CX + 0) + '" y="' + (CY + 15) + '" text-anchor="middle" style="font-size:10px">중심</text>';
+    ticks.innerHTML = html;
+  }
+
+  function renderAngle(deg, opts) {
+    var show = opts && opts.showKnob;
+    var p = pointFor(deg, R);
+    armEl.setAttribute('x2', p.x.toFixed(1));
+    armEl.setAttribute('y2', p.y.toFixed(1));
+    var a = pointFor(deg, SECTOR_R);
+    var d = 'M' + CX + ' ' + CY + ' L' + (CX + SECTOR_R) + ' ' + CY +
+      ' A' + SECTOR_R + ' ' + SECTOR_R + ' 0 0 0 ' + a.x.toFixed(1) + ' ' + a.y.toFixed(1) + ' Z';
+    sectorEl.setAttribute('d', d);
+    sectorEl.setAttribute('class', 'sector' + (show ? ' build' : ''));
+    knobEl.setAttribute('cx', p.x.toFixed(1));
+    knobEl.setAttribute('cy', p.y.toFixed(1));
+    knobEl.style.display = show ? '' : 'none';
+  }
+
+  /* ---------- 진행 표시 ---------- */
+  function updateHud() {
+    hudQ.innerHTML = Math.min(state.index + 1, ROUND_SIZE) + '<small>/' + ROUND_SIZE + '</small>';
+    hudScore.textContent = state.score;
+    hudStreak.textContent = state.streak;
+  }
+
+  function showFeedback(text, ok) {
+    feedbackEl.className = 'feedback show ' + (ok ? 'ok' : 'no');
+    feedbackEl.innerHTML = text;
+  }
+  function hideFeedback() {
+    feedbackEl.className = 'feedback';
+    feedbackEl.innerHTML = '';
+  }
+
+  function lock() { state.locked = true; }
+  function unlock() { state.locked = false; }
+
+  /* ---------- 각도 읽기 ---------- */
+  function makeReadQuestion() {
+    var correct;
+    if (state.index === 4) {
+      correct = 90; // 한 판에 한 번은 직각도 만나요
+    } else {
+      var tries = 0;
+      do {
+        correct = randInt(4, 32) * 5; // 20 ~ 160
+        tries += 1;
+      } while ((correct === state.answer || correct === 90) && tries < 30);
+    }
+    state.answer = correct;
+    renderAngle(correct, { showKnob: false });
+
+    var pool = [180 - correct, correct + 10, correct - 10, correct + 20, correct - 20, correct + 30, correct - 30, 90];
+    var options = [correct];
+    shuffle(pool);
+    for (var i = 0; i < pool.length && options.length < 4; i += 1) {
+      var v = pool[i];
+      if (v < 5 || v > 175) continue;
+      if (v % 5 !== 0) continue;
+      if (options.indexOf(v) > -1) continue;
+      options.push(v);
+    }
+    shuffle(options);
+
+    answersEl.innerHTML = '';
+    options.forEach(function (value) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'answer';
+      btn.textContent = value + '°';
+      btn.setAttribute('data-value', String(value));
+      answersEl.appendChild(btn);
+    });
+
+    promptEl.innerHTML = '이 각은 몇 도일까요?' + '<span class="sub">각도기 눈금을 잘 살펴보고 골라 보세요.</span>';
+    hideFeedback();
+    unlock();
+  }
+
+  function readAnswer(btn) {
+    if (state.locked) return;
+    lock();
+    var picked = parseInt(btn.getAttribute('data-value'), 10);
+    var buttons = answersEl.querySelectorAll('.answer');
+    for (var i = 0; i < buttons.length; i += 1) buttons[i].disabled = true;
+
+    if (picked === state.answer) {
+      btn.classList.add('correct');
+      state.streak += 1;
+      var bonus = state.streak >= 3 ? 5 : 0;
+      state.score += 10 + bonus;
+      var t = angleType(state.answer);
+      showFeedback('🎯 정답! <b>' + state.answer + '°</b> — ' + state.answer + '°는 ' + t.name +
+        '이에요. (' + t.why + ')' + (bonus ? ' 연속 보너스 +' + bonus + '점!' : ''), true);
+      updateHud();
+      var rid = state.roundId;
+      window.setTimeout(function () { if (rid === state.roundId) nextQuestion(); }, 1100);
+    } else {
+      btn.classList.add('wrong');
+      for (var j = 0; j < buttons.length; j += 1) {
+        if (parseInt(buttons[j].getAttribute('data-value'), 10) === state.answer) buttons[j].classList.add('correct');
+      }
+      state.streak = 0;
+      var tt = angleType(state.answer);
+      showFeedback('아쉬워요! 정답은 <b>' + state.answer + '°</b>예요. ' + tt.name + ' — ' + tt.why + '.', false);
+      updateHud();
+      buttonShake(btn);
+      var ridWrong = state.roundId;
+      window.setTimeout(function () { if (ridWrong === state.roundId) nextQuestion(); }, 1700);
+    }
+  }
+
+  function buttonShake(node) {
+    node.classList.add('shake');
+    window.setTimeout(function () { node.classList.remove('shake'); }, 420);
+  }
+
+  /* ---------- 각 만들기 ---------- */
+  function makeBuildQuestion() {
+    var targets = [30, 45, 60, 75, 90, 105, 120, 135, 150];
+    var pool = targets.filter(function (t) { return t !== state.target; });
+    state.target = pool[randInt(0, pool.length - 1)];
+    state.draft = randInt(0, 180);
+    if (Math.abs(state.draft - state.target) < 12) state.draft = 15;
+    renderAngle(state.draft, { showKnob: true });
+
+    promptEl.innerHTML = '<b>' + state.target + '°</b>가 되게 만들어 보세요' +
+      '<span class="sub">파란 선 끝의 동그란 손잡이를 끌거나, 아래 버튼으로 조금씩 돌려 보세요.</span>';
+    answersEl.innerHTML = '';
+    hideFeedback();
+    unlock();
+  }
+
+  function setDraft(deg) {
+    state.draft = Math.max(0, Math.min(180, Math.round(deg)));
+    renderAngle(state.draft, { showKnob: true });
+  }
+
+  function checkBuild() {
+    if (state.locked) return;
+    lock();
+    var diff = Math.abs(state.draft - state.target);
+    var ok = diff <= 3;
+    if (ok) {
+      state.streak += 1;
+      var bonus = state.streak >= 3 ? 5 : 0;
+      state.score += 15 + bonus;
+      showFeedback('✅ 정확해요! 내가 만든 각은 <b>' + state.draft + '°</b>, 문제는 ' + state.target +
+        '°였어요. (차이 ' + diff + '°)' + (bonus ? ' 연속 보너스 +' + bonus + '점!' : ''), true);
+      updateHud();
+      var ridOk = state.roundId;
+      window.setTimeout(function () { if (ridOk === state.roundId) nextQuestion(); }, 1300);
+    } else {
+      state.streak = 0;
+      var hint = diff <= 10 ? '거의 다 왔어요! 손잡이를 살짝만 더 움직여 보세요.' :
+        (state.draft < state.target ? '조금 더 벌려야 해요. 손잡이를 위쪽(반시계 방향)으로 돌려 보세요.' :
+          '조금 더 오므려야 해요. 손잡이를 아래쪽(시계 방향)으로 돌려 보세요.');
+      showFeedback('❌ 내가 만든 각은 <b>' + state.draft + '°</b>예요. ' + hint, false);
+      updateHud();
+      window.setTimeout(function () { unlock(); }, 300);
+    }
+  }
+
+  /* ---------- 흐름 ---------- */
+  function nextQuestion() {
+    state.index += 1;
+    if (state.index >= ROUND_SIZE) {
+      finishRound();
+      return;
+    }
+    updateHud();
+    if (state.mode === 'read') makeReadQuestion();
+    else makeBuildQuestion();
+  }
+
+  function finishRound() {
+    var perfect = state.score >= ROUND_SIZE * 10;
+    if (state.score > state.best) {
+      state.best = state.score;
+      writeStore(STORE_BEST, String(state.best));
+      resultNote.textContent = '🏆 새 최고 점수예요! 이 기기에 저장했어요.';
+    } else {
+      resultNote.textContent = '최고 점수는 ' + state.best + '점이에요.';
+    }
+    resultIcon.textContent = perfect ? '🏅' : (state.score >= 70 ? '🎉' : '💪');
+    resultTitle.textContent = ROUND_SIZE + '문제 완료!';
+    resultScore.textContent = '점수 ' + state.score + '점';
+    resultEl.classList.add('show');
+  }
+
+  function startRound(mode) {
+    state.mode = mode;
+    state.roundId += 1;
+    state.index = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.locked = false;
+    state.answer = 0;
+    state.target = 0;
+    resultEl.classList.remove('show');
+    tabRead.setAttribute('aria-selected', mode === 'read' ? 'true' : 'false');
+    tabBuild.setAttribute('aria-selected', mode === 'build' ? 'true' : 'false');
+    svg.classList.toggle('hide-protractor', false);
+    answersEl.hidden = mode !== 'read';
+    buildActions.hidden = mode !== 'build';
+    updateHud();
+    if (mode === 'read') makeReadQuestion();
+    else makeBuildQuestion();
+    writeStore(STORE_MODE, mode);
+  }
+
+  /* ---------- 손잡이 끌기 ---------- */
+  function svgPoint(evt) {
+    var pt = svg.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    var ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    return pt.matrixTransform(ctm.inverse());
+  }
+
+  function degFromPoint(p) {
+    var deg = Math.atan2(CY - p.y, p.x - CX) * 180 / Math.PI;
+    if (deg < 0) deg = 0;
+    if (deg > 180) deg = 180;
+    return deg;
+  }
+
+  var dragging = false;
+
+  svg.addEventListener('pointerdown', function (evt) {
+    if (state.mode !== 'build' || state.locked) return;
+    var p = svgPoint(evt);
+    if (!p) return;
+    dragging = true;
+    if (svg.setPointerCapture) {
+      try { svg.setPointerCapture(evt.pointerId); } catch (e) { /* 무시 */ }
+    }
+    setDraft(degFromPoint(p));
+    evt.preventDefault();
+  });
+
+  svg.addEventListener('pointermove', function (evt) {
+    if (!dragging || state.mode !== 'build' || state.locked) return;
+    var p = svgPoint(evt);
+    if (!p) return;
+    setDraft(degFromPoint(p));
+    evt.preventDefault();
+  });
+
+  function endDrag() { dragging = false; }
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('pointerleave', function () { /* 포인터 캡처 중에는 계속 */ });
+
+  document.getElementById('nudge-left').addEventListener('click', function () {
+    if (state.locked) return;
+    setDraft(state.draft - 5);
+  });
+  document.getElementById('nudge-right').addEventListener('click', function () {
+    if (state.locked) return;
+    setDraft(state.draft + 5);
+  });
+  document.getElementById('check-build').addEventListener('click', checkBuild);
+
+  answersEl.addEventListener('click', function (evt) {
+    var btn = evt.target.closest ? evt.target.closest('.answer') : null;
+    if (btn) readAnswer(btn);
+  });
+
+  document.querySelectorAll('.mode-tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      startRound(tab.getAttribute('data-mode'));
+    });
+  });
+
+  document.getElementById('restart').addEventListener('click', function () {
+    startRound(state.mode);
+  });
+
+  document.addEventListener('keydown', function (evt) {
+    if (state.mode !== 'build' || state.locked) return;
+    if (evt.key === 'ArrowLeft') { setDraft(state.draft - 2); evt.preventDefault(); }
+    if (evt.key === 'ArrowRight') { setDraft(state.draft + 2); evt.preventDefault(); }
+    if (evt.key === 'Enter') { checkBuild(); evt.preventDefault(); }
+  });
+
+  /* ---------- 시작 ---------- */
+  drawProtractor();
+  state.best = parseInt(readStore(STORE_BEST, '0'), 10) || 0;
+  var savedMode = readStore(STORE_MODE, 'read');
+  startRound(savedMode === 'build' ? 'build' : 'read');
+})();
+</script>
+</body>
+</html>

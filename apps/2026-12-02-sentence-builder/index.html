@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>영어 문장 조립소 · 선우의 웹앱 포트폴리오</title>
+<meta name="theme-color" content="#fff3f7" />
+<meta name="description" content="흩어진 영어 단어 블록을 순서대로 이어 붙여 문장을 완성하는 초4 영어 놀이" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>" />
+<style>
+  :root{
+    --ink:#2a1c2b; --soft:#7d6b80; --line:#f0dce8;
+    --pink:#ff6fa5; --pink-dark:#d93f7e; --pink-soft:#ffeaf3;
+    --mint:#12b98a; --amber:#f5a623; --red:#ef5350;
+    --shadow:0 10px 26px rgba(150,70,110,.12);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  [hidden]{display:none !important;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR","Segoe UI",Roboto,sans-serif;
+    color:var(--ink); line-height:1.55; word-break:keep-all;
+    background:
+      radial-gradient(900px 430px at 8% -10%, #ffe3ef 0%, rgba(255,227,239,0) 62%),
+      radial-gradient(760px 380px at 100% 2%, #e6f0ff 0%, rgba(230,240,255,0) 58%),
+      #fffafc;
+    padding:0 0 calc(26px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:860px; margin:0 auto; padding:0 14px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 0 6px; flex-wrap:wrap;}
+  .back{
+    display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px;
+    border:1.5px solid var(--line); background:#fff; color:#6b5870; font-size:13.5px; font-weight:700;
+    text-decoration:none; box-shadow:0 2px 8px rgba(150,70,110,.07);
+  }
+  .back:active{transform:scale(.97);}
+  .badge{padding:7px 13px; border-radius:999px; font-size:12.5px; font-weight:800; color:var(--pink-dark); background:var(--pink-soft);}
+
+  header.head{text-align:center; padding:4px 0 14px;}
+  header.head h1{margin:4px 0 6px; font-size:clamp(1.5rem,5.8vw,2.05rem); letter-spacing:-.03em;}
+  header.head p{margin:0 auto; max-width:36em; color:var(--soft); font-size:13.5px;}
+
+  .levels{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
+  .level-btn{
+    border:1.5px solid var(--line); background:#fff; border-radius:16px; padding:9px 4px;
+    font-family:inherit; font-size:13px; font-weight:800; color:#8a7288; cursor:pointer;
+    box-shadow:0 3px 10px rgba(150,70,110,.06);
+  }
+  .level-btn small{display:block; font-size:10.5px; font-weight:700; color:#b6a2b3;}
+  .level-btn[aria-pressed="true"]{background:linear-gradient(160deg,#ff85b4,#f0568f); border-color:#f0568f; color:#fff; box-shadow:0 8px 18px rgba(240,86,143,.30);}
+  .level-btn[aria-pressed="true"] small{color:#ffe1ec;}
+
+  .hud{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
+  .hud-cell{background:#fff; border:1px solid var(--line); border-radius:16px; padding:8px 6px; text-align:center; box-shadow:0 4px 14px rgba(150,70,110,.06);}
+  .hud-label{display:block; font-size:11px; font-weight:700; color:var(--soft);}
+  .hud-value{display:block; font-size:18px; font-weight:900; color:var(--pink-dark); line-height:1.25;}
+  .hud-value small{font-size:11px; font-weight:800; color:#c3a9bd;}
+
+  .stage{background:#fff; border:1px solid var(--line); border-radius:24px; padding:16px 14px; box-shadow:var(--shadow); position:relative;}
+  .hint-ko{text-align:center; margin:2px 0 4px;}
+  .hint-ko .label{font-size:11.5px; font-weight:800; color:#b58aa6; letter-spacing:.06em;}
+  .hint-ko p{margin:2px 0 0; font-size:clamp(1.05rem,4.4vw,1.3rem); font-weight:800; color:#3b2b3d; letter-spacing:-.01em;}
+  .hint-ko .level-tag{display:inline-block; margin-top:6px; font-size:11px; font-weight:800; color:#c66b95; background:#fff0f6; border-radius:999px; padding:3px 10px;}
+
+  .tray{
+    min-height:70px; margin-top:12px; padding:10px; border-radius:18px;
+    border:2px dashed #f0cadb; background:#fff8fb;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .tray.ok{border-color:#9fe4cd; background:#effbf6;}
+  .tray.no{border-color:#f5b7b3; background:#fdf0ef; animation:shake .4s ease;}
+  .slot-hint{width:100%; text-align:center; font-size:12px; font-weight:700; color:#c2a7b8;}
+
+  .bank-wrap{margin-top:14px;}
+  .bank-label{font-size:11.5px; font-weight:800; color:#b58aa6; letter-spacing:.06em; margin-bottom:6px;}
+  .bank{display:flex; flex-wrap:wrap; gap:8px; min-height:46px;}
+
+  .block{
+    border:0; font-family:inherit; cursor:pointer; user-select:none;
+    padding:10px 14px; border-radius:12px; font-size:16px; font-weight:800; letter-spacing:.01em;
+    transition:transform .08s ease, box-shadow .15s ease;
+  }
+  .block:active{transform:translateY(1px) scale(.98);}
+  .block.bank{background:#fff; color:#4a2d47; border:1.5px solid #f3d3e3; box-shadow:0 3px 0 #f3d3e3;}
+  .block.placed{background:linear-gradient(160deg,#ffd9e8,#ffc3db); color:#8a2751; box-shadow:0 3px 0 #f2aecc;}
+  .block.ghost{opacity:.35; pointer-events:none;}
+
+  .actions{display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px;}
+  .btn{border:0; border-radius:15px; padding:12px 10px; font-family:inherit; font-size:14.5px; font-weight:800; cursor:pointer; transition:transform .08s ease, filter .15s ease;}
+  .btn:active{transform:scale(.98);}
+  .btn-primary{background:linear-gradient(160deg,#ff85b4,#f0568f); color:#fff; box-shadow:0 8px 20px rgba(240,86,143,.28);}
+  .btn-ghost{background:#fdf0f6; color:#a05b7d; border:1.5px solid #f3d3e3;}
+  .btn-mint{background:linear-gradient(160deg,#25c79a,#0fa77e); color:#fff; box-shadow:0 8px 20px rgba(15,167,126,.24);}
+  .btn:disabled{opacity:.5; cursor:default; box-shadow:none;}
+
+  .feedback{margin-top:12px; border-radius:16px; padding:12px 14px; font-size:13.5px; font-weight:700; display:none;}
+  .feedback.show{display:block;}
+  .feedback.ok{background:#effbf6; color:#0b7a5d; border:1.5px solid #bcecdd;}
+  .feedback.no{background:#fdf0ef; color:#b23a2f; border:1.5px solid #f6c9c5;}
+  .feedback b{font-weight:900;}
+  .feedback .tip-line{display:block; margin-top:6px; font-weight:600; color:#4c6a60; font-size:13px;}
+
+  .answer-card{display:none; margin-top:12px; border-radius:18px; padding:14px; background:#fff6fa; border:1.5px solid #f7d7e6; text-align:center;}
+  .answer-card.show{display:block;}
+  .answer-card .en{font-size:clamp(1.1rem,4.6vw,1.35rem); font-weight:900; color:#8a2751; letter-spacing:.005em;}
+  .answer-card .en .hl{color:#f0568f;}
+  .answer-card .tools{display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap;}
+  .speak-btn{background:#fff; border:1.5px solid #f3d3e3; color:#a05b7d; border-radius:999px; padding:8px 16px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;}
+
+  /* 결과 */
+  .result{position:absolute; inset:0; border-radius:24px; background:rgba(255,250,252,.96); display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:24px 18px; text-align:center;}
+  .result.show{display:flex;}
+  .result .big{font-size:44px; line-height:1;}
+  .result h2{margin:2px 0 0; font-size:21px;}
+  .result p{margin:0; color:var(--soft); font-size:13.5px; font-weight:700;}
+  .result .score-line{font-size:17px; font-weight:900; color:var(--pink-dark);}
+  .result .btn{min-width:190px; margin-top:6px;}
+
+  footer.tip{max-width:760px; margin:16px auto 0; padding:14px 16px; background:#fff; border:1px dashed #f0cadb; border-radius:16px; font-size:12.5px; color:#7c6680;}
+  footer.tip b{color:#4a2d47;}
+  footer.tip ul{margin:6px 0 0; padding-left:18px;}
+  footer.tip li{margin:2px 0;}
+
+  @media (min-width:720px){
+    .stage{padding:20px;}
+    .actions{grid-template-columns:1fr 1fr 1fr;}
+  }
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../../index.html">← 포트폴리오로 돌아가기</a>
+    <span class="badge">🔤 영어 · 문장 만들기</span>
+  </div>
+
+  <header class="head">
+    <h1>🔤 영어 문장 조립소</h1>
+    <p>흩어진 단어 블록을 순서대로 눌러 붙여서, 우리말 뜻에 맞는 영어 문장을 완성해요.</p>
+  </header>
+
+  <div class="levels" role="group" aria-label="난이도">
+    <button class="level-btn" type="button" data-level="1" aria-pressed="true">기초<small>3~5 단어</small></button>
+    <button class="level-btn" type="button" data-level="2" aria-pressed="false">보통<small>5~7 단어</small></button>
+    <button class="level-btn" type="button" data-level="3" aria-pressed="false">도전<small>7~9 단어</small></button>
+  </div>
+
+  <div class="hud" aria-live="polite">
+    <div class="hud-cell"><span class="hud-label">문장</span><span class="hud-value" id="hud-q">1<small>/6</small></span></div>
+    <div class="hud-cell"><span class="hud-label">점수</span><span class="hud-value" id="hud-score">0</span></div>
+    <div class="hud-cell"><span class="hud-label">한 번에 성공</span><span class="hud-value" id="hud-clean">0</span></div>
+  </div>
+
+  <section class="stage" id="stage">
+    <div class="hint-ko">
+      <span class="label">이 뜻이 되는 영어 문장을 만들어요</span>
+      <p id="hint-ko">나는 사과를 좋아해요.</p>
+      <span class="level-tag" id="level-tag">기초 · 4개 단어</span>
+    </div>
+
+    <div class="tray" id="tray" aria-live="polite">
+      <span class="slot-hint" id="tray-hint">아래 단어를 순서대로 눌러 보세요</span>
+    </div>
+
+    <div class="bank-wrap">
+      <div class="bank-label">단어 블록 (누르면 위로 올라가요)</div>
+      <div class="bank" id="bank"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost" type="button" id="btn-hint">💡 힌트</button>
+      <button class="btn btn-ghost" type="button" id="btn-reset">↺ 처음부터</button>
+      <button class="btn btn-primary" type="button" id="btn-check">✅ 확인하기</button>
+    </div>
+
+    <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+
+    <div class="answer-card" id="answer-card">
+      <div class="en" id="answer-en"></div>
+      <div class="tools">
+        <button class="speak-btn" type="button" id="btn-speak">🔊 발음 듣기</button>
+        <button class="speak-btn" type="button" id="btn-speak-slow">🐢 천천히 듣기</button>
+        <button class="btn btn-mint" type="button" id="btn-next">다음 문장 →</button>
+      </div>
+    </div>
+
+    <div class="result" id="result" aria-live="polite">
+      <div class="big" id="result-icon">🎉</div>
+      <h2 id="result-title">6문장 완성!</h2>
+      <p class="score-line" id="result-score">점수 0점</p>
+      <p id="result-note"></p>
+      <button class="btn btn-primary" type="button" id="restart">한 판 더!</button>
+    </div>
+  </section>
+
+  <footer class="tip">
+    <b>이렇게 놀아요</b>
+    <ul>
+      <li>위에 나온 우리말 뜻을 보고, 아래 단어 블록을 <b>영어 문장 순서</b>대로 눌러요. 위에 올라간 블록을 누르면 다시 내려와요.</li>
+      <li>문장이 완성되면 <b>확인하기</b>를 누르세요. 힌트는 다음에 올 단어 하나를 알려 줘요(힌트를 쓰면 점수가 조금 줄어요).</li>
+      <li>맞히면 🔊 버튼으로 발음도 들을 수 있어요. 한 판에 6문장, 최고 점수는 이 기기에 저장돼요.</li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LEVELS = {
+    1: { name: '기초', points: 10 },
+    2: { name: '보통', points: 12 },
+    3: { name: '도전', points: 15 }
+  };
+  var ROUND_SIZE = 6;
+  var STORE_BEST = 'sentenceBuilder:best:';
+  var STORE_LEVEL = 'sentenceBuilder:level';
+
+  var SENTENCES = [
+    // ---------- 기초 ----------
+    { level: 1, en: 'I like apples', ko: '나는 사과를 좋아해요.', tip: '「I like ~」는 내가 좋아하는 것을 말할 때 써요.' },
+    { level: 1, en: 'She is my sister', ko: '그녀는 내 여동생이에요.', tip: '「She is ~」는 여자 사람을 소개할 때 써요.' },
+    { level: 1, en: 'We go to school', ko: '우리는 학교에 가요.', tip: '장소 앞에는 「to」를 붙여요. go to school = 학교에 가다.' },
+    { level: 1, en: 'He can swim well', ko: '그는 수영을 잘해요.', tip: '「can」 뒤에는 동사를 그대로 써요. 잘한다는 말은 「well」.' },
+    { level: 1, en: 'My dog is very cute', ko: '내 강아지는 아주 귀여워요.', tip: '「very」는 형용사 앞에서 ‘아주’라는 뜻이에요.' },
+    { level: 1, en: 'It is sunny today', ko: '오늘은 화창해요.', tip: '날씨를 말할 때는 「It is」로 시작해요.' },
+    { level: 1, en: 'I have two pencils', ko: '나는 연필 두 자루가 있어요.', tip: '셀 수 있는 물건은 숫자 뒤에 복수형(-s)을 붙여요.' },
+    { level: 1, en: 'Do you like music', end: '?', ko: '너는 음악을 좋아하니?', tip: '「Do you ~?」는 상대에게 묻는 질문이에요.' },
+    { level: 1, en: "Let's play soccer", ko: '축구하자.', tip: "「Let's ~」는 ‘~하자’라고 같이 하자고 말할 때 써요." },
+    { level: 1, en: 'I am hungry now', ko: '나는 지금 배고파요.', tip: '「I am」 뒤에 기분이나 상태를 나타내는 말을 넣어요.' },
+    { level: 1, en: 'This is my book', ko: '이것은 내 책이에요.', tip: '가까운 것을 가리킬 때는 「This」, 멀면 「That」.' },
+    { level: 1, en: 'We are good friends', ko: '우리는 좋은 친구예요.', tip: '여럿이면 「We are」를 써요.' },
+
+    // ---------- 보통 ----------
+    { level: 2, en: 'I go to school by bus', ko: '나는 버스로 학교에 가요.', tip: '「by bus」는 ‘버스로, 버스를 타고’라는 뜻이에요.' },
+    { level: 2, en: 'She wants to be a doctor', ko: '그녀는 의사가 되고 싶어해요.', tip: '「want to be ~」는 ‘~가 되고 싶다’라는 뜻이에요.' },
+    { level: 2, en: 'My brother plays the piano', ko: '내 남자형제는 피아노를 쳐요.', tip: '악기 앞에는 「the」를 붙여요. play the piano.' },
+    { level: 2, en: 'We had lunch at noon', ko: '우리는 정오에 점심을 먹었어요.', tip: '「had」는 have의 과거형이에요. 시간 앞에는 「at」.' },
+    { level: 2, en: 'It is cold in winter', ko: '겨울에는 추워요.', tip: '계절 앞에는 「in」을 붙여요. in winter = 겨울에.' },
+    { level: 2, en: 'Can you help me please', end: '?', ko: '저를 좀 도와줄 수 있나요?', tip: '부탁할 때 문장 끝에 「please」를 붙이면 공손해져요.' },
+    { level: 2, en: 'I will visit my grandma', ko: '나는 할머니를 방문할 거예요.', tip: '「will」은 앞으로 할 일을 말할 때 동사 앞에 써요.' },
+    { level: 2, en: 'There are many stars', ko: '별이 많이 있어요.', tip: '여럿이 있을 때는 「There are」, 하나면 「There is」.' },
+    { level: 2, en: 'He is good at math', ko: '그는 수학을 잘해요.', tip: '「be good at ~」은 ‘~을 잘하다’라는 뜻이에요.' },
+    { level: 2, en: 'Let us clean the classroom', ko: '교실을 청소하자.', tip: '「Let us」는 「Let\'s」와 같은 말이에요.' },
+    { level: 2, en: 'My mom cooks dinner every day', ko: '우리 엄마는 매일 저녁을 해요.', tip: '「every day」는 ‘매일’이라는 뜻으로 두 단어로 써요.' },
+    { level: 2, en: 'Do you have a pet', end: '?', ko: '너는 반려동물이 있니?', tip: '「Do you have ~?」로 가지고 있는지 물어봐요.' },
+
+    // ---------- 도전 ----------
+    { level: 3, en: 'I want to learn how to skate', ko: '나는 스케이트 타는 법을 배우고 싶어요.', tip: '「how to + 동사」는 ‘~하는 방법’이라는 뜻이에요.' },
+    { level: 3, en: 'My favorite season is spring', ko: '내가 가장 좋아하는 계절은 봄이에요.', tip: '「favorite」는 ‘가장 좋아하는’이라는 뜻이에요.' },
+    { level: 3, en: 'We should wash our hands before lunch', ko: '우리는 점심 먹기 전에 손을 씻어야 해요.', tip: '「should」는 ‘~해야 한다’는 뜻이에요. before = ~ 전에.' },
+    { level: 3, en: 'She reads a book every night', ko: '그녀는 매일 밤 책을 읽어요.', tip: '그/그녀가 주어이면 동사 뒤에 -s를 붙여요. read → reads.' },
+    { level: 3, en: 'Can I borrow your umbrella', end: '?', ko: '네 우산을 빌릴 수 있을까요?', tip: '「borrow」는 ‘빌리다’, 「lend」는 ‘빌려주다’예요.' },
+    { level: 3, en: 'The cat is sleeping under the table', ko: '고양이가 탁자 아래에서 자고 있어요.', tip: '「under」는 ‘~ 아래에’라는 뜻이에요. 지금 하고 있는 일은 -ing.' },
+    { level: 3, en: 'I am going to visit the museum tomorrow', ko: '나는 내일 박물관에 갈 거예요.', tip: '「be going to + 동사」는 ‘~할 예정이에요’라는 뜻이에요.' },
+    { level: 3, en: 'Please turn off the light when you leave', ko: '나갈 때 불을 꺼 주세요.', tip: '「turn off」는 ‘끄다’, 「turn on」은 ‘켜다’예요.' },
+    { level: 3, en: 'How many books did you read', end: '?', ko: '너는 책을 몇 권 읽었니?', tip: '「How many + 복수 명사」는 ‘몇 개’를 묻는 말이에요.' },
+    { level: 3, en: 'He wants to be a soccer player', ko: '그는 축구 선수가 되고 싶어해요.', tip: '그/그녀가 주어이면 want → wants로 바뀌어요.' },
+    { level: 3, en: 'We are going to have a picnic this weekend', ko: '우리는 이번 주말에 소풍을 갈 거예요.', tip: '「this weekend」는 ‘이번 주말’이라는 뜻이에요.' },
+    { level: 3, en: 'You should drink water after you exercise', ko: '운동한 뒤에는 물을 마셔야 해요.', tip: '「after」는 ‘~한 뒤에’라는 뜻이에요.' }
+  ];
+
+  var el = {
+    hintKo: document.getElementById('hint-ko'),
+    levelTag: document.getElementById('level-tag'),
+    tray: document.getElementById('tray'),
+    trayHint: document.getElementById('tray-hint'),
+    bank: document.getElementById('bank'),
+    feedback: document.getElementById('feedback'),
+    answerCard: document.getElementById('answer-card'),
+    answerEn: document.getElementById('answer-en'),
+    hudQ: document.getElementById('hud-q'),
+    hudScore: document.getElementById('hud-score'),
+    hudClean: document.getElementById('hud-clean'),
+    result: document.getElementById('result'),
+    resultTitle: document.getElementById('result-title'),
+    resultScore: document.getElementById('result-score'),
+    resultNote: document.getElementById('result-note'),
+    resultIcon: document.getElementById('result-icon')
+  };
+
+  var state = {
+    level: 1,
+    pool: [],
+    index: 0,
+    score: 0,
+    cleanCount: 0,
+    sentence: null,
+    words: [],
+    placed: [],
+    bank: [],
+    wrongTries: 0,
+    hintUsed: 0,
+    solved: false,
+    best: 0
+  };
+
+  function store(key, value) {
+    try { localStorage.setItem(key, String(value)); } catch (e) { /* 무시 */ }
+  }
+  function readStore(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function shuffle(list) {
+    for (var i = list.length - 1; i > 0; i -= 1) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list;
+  }
+
+  function speak(text, slow) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      setFeedback('이 브라우저에서는 소리를 들려줄 수 없어요. 문장을 소리 내어 읽어 보세요!', false);
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = slow ? 0.62 : 0.92;
+      u.pitch = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      setFeedback('소리를 재생하지 못했어요. 문장을 소리 내어 읽어 보세요!', false);
+    }
+  }
+
+  function setFeedback(html, ok) {
+    el.feedback.className = 'feedback show ' + (ok ? 'ok' : 'no');
+    el.feedback.innerHTML = html;
+  }
+  function clearFeedback() {
+    el.feedback.className = 'feedback';
+    el.feedback.innerHTML = '';
+  }
+
+  function updateHud() {
+    el.hudQ.innerHTML = Math.min(state.index + 1, ROUND_SIZE) + '<small>/' + ROUND_SIZE + '</small>';
+    el.hudScore.textContent = state.score;
+    el.hudClean.textContent = state.cleanCount;
+  }
+
+  /* ---------- 한 문제 ---------- */
+  function newSentence() {
+    var item = state.pool[state.index];
+    state.sentence = item;
+    state.words = item.en.split(' ');
+    state.placed = [];
+    state.bank = shuffle(state.words.map(function (word, i) {
+      return { id: i, text: word };
+    }));
+    state.wrongTries = 0;
+    state.hintUsed = 0;
+    state.solved = false;
+
+    el.hintKo.textContent = item.ko;
+    el.levelTag.textContent = LEVELS[state.level].name + ' · ' + state.words.length + '개 단어';
+    el.answerCard.classList.remove('show');
+    el.tray.className = 'tray';
+    clearFeedback();
+    document.getElementById('btn-hint').disabled = false;
+    renderBlocks();
+    updateHud();
+  }
+
+  function renderBlocks() {
+    el.tray.innerHTML = '';
+    if (!state.placed.length) {
+      var hint = document.createElement('span');
+      hint.className = 'slot-hint';
+      hint.textContent = '아래 단어를 순서대로 눌러 보세요';
+      el.tray.appendChild(hint);
+    }
+    state.placed.forEach(function (block) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'block placed';
+      btn.textContent = block.text;
+      btn.setAttribute('data-id', String(block.id));
+      btn.setAttribute('aria-label', block.text + ' — 눌러서 내리기');
+      el.tray.appendChild(btn);
+    });
+
+    el.bank.innerHTML = '';
+    state.bank.forEach(function (block) {
+      var used = state.placed.some(function (p) { return p.id === block.id; });
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'block bank' + (used ? ' ghost' : '');
+      btn.textContent = block.text;
+      btn.setAttribute('data-id', String(block.id));
+      btn.disabled = used;
+      el.bank.appendChild(btn);
+    });
+  }
+
+  function place(blockId) {
+    if (state.solved) return;
+    var block = null;
+    for (var i = 0; i < state.bank.length; i += 1) {
+      if (state.bank[i].id === blockId) { block = state.bank[i]; break; }
+    }
+    if (!block) return;
+    if (state.placed.some(function (p) { return p.id === blockId; })) return;
+    state.placed.push(block);
+    el.tray.classList.remove('no', 'ok');
+    renderBlocks();
+  }
+
+  function unplace(blockId) {
+    if (state.solved) return;
+    state.placed = state.placed.filter(function (p) { return p.id !== blockId; });
+    el.tray.classList.remove('no', 'ok');
+    renderBlocks();
+  }
+
+  function currentTyped() {
+    return state.placed.map(function (p) { return p.text; }).join(' ');
+  }
+
+  function check() {
+    if (state.solved) return;
+    if (state.placed.length < state.words.length) {
+      setFeedback('아직 단어가 ' + (state.words.length - state.placed.length) + '개 남았어요. 아래 블록을 더 눌러 보세요.', false);
+      return;
+    }
+    if (currentTyped() === state.sentence.en) {
+      win();
+    } else {
+      state.wrongTries += 1;
+      el.tray.classList.add('no');
+      window.setTimeout(function () { el.tray.classList.remove('no'); }, 450);
+      setFeedback('순서가 조금 달라요. 첫 단어는 무엇이었는지 다시 생각해 보고, 블록을 눌러 내렸다가 다시 붙여 보세요.', false);
+    }
+  }
+
+  function win() {
+    state.solved = true;
+    var base = LEVELS[state.level].points;
+    var penalty = state.hintUsed * 2 + Math.max(0, state.wrongTries - 0) * 1;
+    var gained = Math.max(4, base - penalty);
+    state.score += gained;
+    if (state.wrongTries === 0 && state.hintUsed === 0) state.cleanCount += 1;
+
+    el.tray.classList.add('ok');
+    var full = state.sentence.en + (state.sentence.end || '.');
+    el.answerEn.textContent = full;
+    el.answerCard.classList.add('show');
+    document.getElementById('btn-hint').disabled = true;
+    setFeedback('🎉 정답! <b>+' + gained + '점</b>' +
+      (state.wrongTries === 0 && state.hintUsed === 0 ? ' 한 번에 성공 보너스 포함!' : '') +
+      '<span class="tip-line">💡 ' + state.sentence.tip + '</span>', true);
+    speak(full, false);
+    updateHud();
+  }
+
+  function next() {
+    state.index += 1;
+    if (state.index >= ROUND_SIZE) {
+      finish();
+      return;
+    }
+    newSentence();
+  }
+
+  function finish() {
+    var best = parseInt(readStore(STORE_BEST + state.level) || '0', 10) || 0;
+    if (state.score > best) {
+      state.best = state.score;
+      store(STORE_BEST + state.level, state.score);
+      el.resultNote.textContent = '🏆 ' + LEVELS[state.level].name + ' 난이도 새 최고 점수예요!';
+    } else {
+      el.resultNote.textContent = LEVELS[state.level].name + ' 난이도 최고 점수는 ' + best + '점이에요.';
+    }
+    var maxScore = ROUND_SIZE * LEVELS[state.level].points;
+    el.resultIcon.textContent = state.score >= maxScore * 0.9 ? '🏅' : (state.score >= maxScore * 0.6 ? '🎉' : '💪');
+    el.resultTitle.textContent = ROUND_SIZE + '문장 완성!';
+    el.resultScore.textContent = '점수 ' + state.score + '점 · 한 번에 성공 ' + state.cleanCount + '개';
+    el.result.classList.add('show');
+  }
+
+  function start(level) {
+    state.level = level;
+    state.index = 0;
+    state.score = 0;
+    state.cleanCount = 0;
+    state.pool = shuffle(SENTENCES.filter(function (s) { return s.level === level; }));
+    state.pool = state.pool.slice(0, ROUND_SIZE);
+    el.result.classList.remove('show');
+    document.querySelectorAll('.level-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-level'), 10) === level));
+    });
+    store(STORE_LEVEL, level);
+    newSentence();
+    if (state.pool.length < ROUND_SIZE) {
+      // 문장이 부족한 경우를 대비해 문제 수 표시를 맞춤
+      el.hudQ.innerHTML = '1<small>/' + state.pool.length + '</small>';
+    }
+  }
+
+  /* ---------- 이벤트 ---------- */
+  el.tray.addEventListener('click', function (evt) {
+    var btn = evt.target.closest ? evt.target.closest('.block.placed') : null;
+    if (btn) unplace(parseInt(btn.getAttribute('data-id'), 10));
+  });
+
+  el.bank.addEventListener('click', function (evt) {
+    var btn = evt.target.closest ? evt.target.closest('.block.bank') : null;
+    if (btn) place(parseInt(btn.getAttribute('data-id'), 10));
+  });
+
+  document.getElementById('btn-check').addEventListener('click', check);
+
+  document.getElementById('btn-reset').addEventListener('click', function () {
+    if (state.solved) return;
+    state.placed = [];
+    state.bank = shuffle(state.bank);
+    el.tray.classList.remove('no', 'ok');
+    clearFeedback();
+    renderBlocks();
+  });
+
+  document.getElementById('btn-hint').addEventListener('click', function () {
+    if (state.solved) return;
+    var target = state.words[state.placed.length];
+    if (!target) return;
+    state.hintUsed += 1;
+    var found = state.bank.filter(function (b) { return b.text === target && !state.placed.some(function (p) { return p.id === b.id; }); })[0];
+    if (found) {
+      setFeedback('💡 다음 단어는 <b>' + target + '</b>예요. 아래에서 찾아 눌러 보세요. (힌트를 쓰면 점수가 2점 줄어요)', false);
+      var btn = el.bank.querySelector('[data-id="' + found.id + '"]');
+      if (btn) {
+        btn.classList.add('pop');
+        window.setTimeout(function () { btn.classList.remove('pop'); }, 400);
+      }
+    }
+  });
+
+  document.getElementById('btn-speak').addEventListener('click', function () {
+    speak(state.sentence.en + (state.sentence.end || '.'), false);
+  });
+  document.getElementById('btn-speak-slow').addEventListener('click', function () {
+    speak(state.sentence.en + (state.sentence.end || '.'), true);
+  });
+  document.getElementById('btn-next').addEventListener('click', next);
+  document.getElementById('restart').addEventListener('click', function () { start(state.level); });
+
+  document.querySelectorAll('.level-btn').forEach(function (b) {
+    b.addEventListener('click', function () { start(parseInt(b.getAttribute('data-level'), 10)); });
+  });
+
+  document.addEventListener('keydown', function (evt) {
+    if (evt.key !== 'Enter') return;
+    var tag = evt.target && evt.target.tagName ? evt.target.tagName : '';
+    if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (state.solved) next();
+    else check();
+  });
+
+  /* ---------- 시작 ---------- */
+  var savedLevel = parseInt(readStore(STORE_LEVEL) || '1', 10);
+  if (!LEVELS[savedLevel]) savedLevel = 1;
+  start(savedLevel);
+})();
+</script>
+</body>
+</html>

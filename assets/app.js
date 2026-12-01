@@ -14,6 +14,7 @@
     '논리': { accent: '#4753a8', tint: '#e9ebfa', ink: '#333d86' },
     '사회': { accent: '#0d9bb5', tint: '#e0f7fb', ink: '#077489' },
     '음악': { accent: '#b545e0', tint: '#f7e8fd', ink: '#8a2cb0' },
+    '생활': { accent: '#7cb342', tint: '#f1f8e4', ink: '#4d7a17' },
     '게임': { accent: '#9b7bf0', tint: '#f0ebff', ink: '#7350d8' },
     '도구': { accent: '#39435c', tint: '#eef1f7', ink: '#2c3550' }
   };

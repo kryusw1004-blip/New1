@@ -1,5 +1,35 @@
 [
   {
+    "id": "2026-12-02-angle-detective",
+    "date": "2026-12-02",
+    "title": "각도 탐정",
+    "category": "수학",
+    "description": "각도기 눈금을 읽어 각의 크기를 맞히고, 손잡이를 끌어 원하는 각도를 직접 만드는 각도 놀이. 한 판 10문제, 연속 정답 보너스!",
+    "icon": "📐",
+    "path": "apps/2026-12-02-angle-detective/index.html",
+    "tags": ["각도", "각도기", "도형"]
+  },
+  {
+    "id": "2026-12-02-sentence-builder",
+    "date": "2026-12-02",
+    "title": "영어 문장 조립소",
+    "category": "영어",
+    "description": "흩어진 영어 단어 블록을 문장 순서대로 붙여 우리말 뜻에 맞는 문장을 완성해요. 난이도 3단계, 발음 듣기와 문법 팁까지.",
+    "icon": "🔤",
+    "path": "apps/2026-12-02-sentence-builder/index.html",
+    "tags": ["영어문장", "어순", "듣기"]
+  },
+  {
+    "id": "2026-12-02-allowance-ledger",
+    "date": "2026-12-02",
+    "title": "용돈 기입장",
+    "category": "생활",
+    "description": "받은 용돈·쓴 돈·저축을 기록하고 이번 달 쓴 곳을 막대로 봐요. 저축 목표를 정하면 목표까지 얼마 남았는지 알려 줘요.",
+    "icon": "📒",
+    "path": "apps/2026-12-02-allowance-ledger/index.html",
+    "tags": ["용돈", "저축", "기록"]
+  },
+  {
     "id": "2026-12-01-robot-command",
     "date": "2026-12-01",
     "title": "로봇 명령 퍼즐",
