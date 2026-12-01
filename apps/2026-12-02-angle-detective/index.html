@@ -68,7 +68,7 @@
   #dial .tick{stroke:#b9c4dc; stroke-width:1.4;}
   #dial .tick.major{stroke:#8896b6; stroke-width:2;}
   #dial .tick.mid{stroke:#a3b0cb; stroke-width:1.7;}
-  #dial .tick-label{fill:#7c88a8; font-size:11px; font-weight:700; font-family:inherit;}
+  #dial .tick-label{fill:#7c88a8; font-size:12px; font-weight:700; font-family:inherit;}
   #dial .arc-bg{fill:#f2f6ff;}
   #dial .arc-base{fill:none; stroke:#cfd9ee; stroke-width:2;}
   #dial .arm{stroke:#2f56c8; stroke-width:5; stroke-linecap:round;}
@@ -305,11 +305,12 @@
         '" x2="' + inner.x.toFixed(1) + '" y2="' + inner.y.toFixed(1) + '"/>';
       if (isMajor) {
         var lab = pointFor(deg, R - 32);
-        html += '<text class="tick-label" x="' + lab.x.toFixed(1) + '" y="' + (lab.y + 4).toFixed(1) +
+        var labY = lab.y + 4;
+        if (deg === 0 || deg === 180) labY -= 9;
+        html += '<text class="tick-label" x="' + lab.x.toFixed(1) + '" y="' + labY.toFixed(1) +
           '" text-anchor="middle">' + deg + '</text>';
       }
     }
-    html += '<text class="tick-label" x="' + (CX + 0) + '" y="' + (CY + 15) + '" text-anchor="middle" style="font-size:10px">중심</text>';
     ticks.innerHTML = html;
   }
 

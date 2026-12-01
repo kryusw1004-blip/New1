@@ -259,7 +259,7 @@
           </div>
 
           <div class="field">
-            <label>어디에 썼나요?</label>
+            <label id="cat-label">어디에 썼나요?</label>
             <div class="cat-row" id="cat-row"></div>
           </div>
 
@@ -635,6 +635,8 @@
       b.setAttribute('aria-pressed', String(b.getAttribute('data-type') === type));
     });
     renderCats();
+    document.getElementById('cat-label').textContent =
+      type === 'in' ? '어떤 돈인가요?' : (type === 'save' ? '어디에 넣었나요?' : '어디에 썼나요?');
     el.memo.placeholder = type === 'in' ? '예: 이번 주 용돈' : (type === 'save' ? '예: 목표 통장에 넣기' : '예: 문구점 연필');
   }
 
